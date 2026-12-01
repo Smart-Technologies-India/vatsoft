@@ -66,7 +66,11 @@ const RefundsHistoryPage = () => {
     loadData();
   }, []);
 
-  const loadData = async (page: number = 1, search: string = searchText, status: string = statusFilter) => {
+  const loadData = async (
+    page: number = 1,
+    search: string = searchText,
+    status: string = statusFilter,
+  ) => {
     try {
       setLoading(true);
       const skip = (page - 1) * pagination.pageSize;
@@ -283,13 +287,17 @@ const RefundsHistoryPage = () => {
                 size="small"
                 icon={<CheckCircleOutlined />}
                 onClick={() => showApproveModal(record)}
-              />
+              >
+                Accept
+              </Button>
               <Button
                 danger
                 size="small"
                 icon={<CloseCircleOutlined />}
                 onClick={() => showRejectModal(record)}
-              />
+              >
+                Reject
+              </Button>
             </>
           )}
           {record.status === "APPROVED" && <Tag color="green">Approved</Tag>}
@@ -308,7 +316,7 @@ const RefundsHistoryPage = () => {
   }
 
   return (
-    <div className="bg-white rounded-lg shadow-md p-3 mx-auto mt-3">
+    <div className="bg-white rounded-lg shadow-md p-3 mx-auto mt-3 w-9/12">
       <h1 className="text-lg font-bold mb-3">Wallet Refunds History</h1>
 
       {/* Compact Search & Filter */}

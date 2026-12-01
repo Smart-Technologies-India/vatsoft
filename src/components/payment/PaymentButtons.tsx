@@ -67,7 +67,7 @@ export const PaymentButtons: React.FC<PaymentButtonsProps> = ({
             disabled={isPayVatLoading}
             className="text-sm bg-rose-500 hover:bg-rose-600 disabled:opacity-50 text-white py-1.5 px-4 rounded"
           >
-            {isPayVatLoading ? "Processing..." : "Pay Online"}
+            {isPayVatLoading ? "Processing..." : "Recharge Wallet"}
           </button>
         </>
       )}

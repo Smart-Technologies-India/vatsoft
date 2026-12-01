@@ -549,6 +549,9 @@ const Dvat16ReturnPreview = () => {
             <S2AdjustmentOfTax
               returnsentrys={returns_entryData ?? []}
               lastMonthDue={lastmonthdue}
+              return01={return01}
+              frequencyFilings={return01?.dvat04?.frequencyFilings}
+              commodity={return01.dvat04.commodity ?? "OTHER"}
             />
             {/* page 2 end here */}
 

@@ -149,8 +149,6 @@ const DocumentWiseDetails = () => {
     }));
   };
 
-
-
   const handleNavigateGeneratedInvoices = useCallback(() => {
     setToolbarActionsOpen(false);
     setTimeout(() => {
@@ -540,32 +538,32 @@ const DocumentWiseDetails = () => {
   };
 
   const handlePayVat = async () => {
-    if (!selectedGroup || selectedGroup.records.length === 0) return;
+    router.push("/dashboard/payments/add-liquor-wallet-transaction");
 
-    setIsPayVatLoading(true);
-    const response = await CreateSaleChallan({
-      saleId: selectedGroup.records[0].id,
-    });
-    setIsPayVatLoading(false);
+    // if (!selectedGroup || selectedGroup.records.length === 0) return;
 
-    if (!response.status || !response.data) {
-      toast.error(response.message);
-      return;
-    }
+    // setIsPayVatLoading(true);
+    // const response = await CreateSaleChallan({
+    //   saleId: selectedGroup.records[0].id,
+    // });
+    // setIsPayVatLoading(false);
 
-    if (response.data.isPaid) {
-      toast.info("VAT is already paid for this invoice.");
-      return;
-    }
+    // if (!response.status || !response.data) {
+    //   toast.error(response.message);
+    //   return;
+    // }
 
-    const challanId = response.data.challanId;
-    setTimeout(() => {
-      router.push(
-        `/dashboard/stock/sale_challan/${encryptURLData(
-          challanId.toString(),
-        )}`,
-      );
-    }, 0);
+    // if (response.data.isPaid) {
+    //   toast.info("VAT is already paid for this invoice.");
+    //   return;
+    // }
+
+    // const challanId = response.data.challanId;
+    // setTimeout(() => {
+    //   router.push(
+    //     `/dashboard/stock/sale_challan/${encryptURLData(challanId.toString())}`,
+    //   );
+    // }, 0);
   };
 
   const handlePayByWallet = () => {
@@ -2224,6 +2222,28 @@ const DocumentWiseDetails = () => {
                               type="default"
                               onClick={async () => {
                                 setToolbarActionsOpen(false);
+
+                                // check all is_paid column should be true
+                                // if (dailySale.some((sale) => !sale.is_paid)) {
+                                // if (dailySale.some((sale) => !sale.is_paid)) {
+                                //   toast.error(
+                                //     "All sale invoices should be paid before generating DVAT 31/31 A.",
+                                //   );
+                                //   return;
+                                // }
+
+                                for (const sale of dailySale) {
+                                  if (
+                                    !sale.records.every(
+                                      (record) => record.is_paid,
+                                    )
+                                  ) {
+                                    toast.error(
+                                      "All sale invoices should be paid before generating DVAT 31/31 A.",
+                                    );
+                                    return;
+                                  }
+                                }
 
                                 const hasPendingInSelectedRange =
                                   await hasPendingAcceptableForSelectedDateRange();

@@ -681,6 +681,19 @@ const ReturnDashboard = () => {
     return dvat_30 || dvat_30A || dvat_31 || dvat_31A;
   };
 
+  const novdec = (): boolean => {
+    if (return01 == null) return false;
+    if (davtdata?.frequencyFilings == "QUARTERLY") {
+      const month = return01.quarter;
+      return month == "QUARTER3";
+    }
+    if (davtdata?.frequencyFilings == "MONTHLY") {
+      const month = return01?.month ?? "";
+      return (month == "November" || month == "December") && year == "2026";
+    }
+    return false;
+  };
+
   const ispayment = (): boolean => {
     return !(
       return01?.rr_number == null ||
@@ -710,7 +723,7 @@ const ReturnDashboard = () => {
   );
 
   const [nilBox, setNilBox] = useState<boolean>(false);
-  // const [rrbox, setRRBox] = useState<boolean>(false);`
+  // const [rrbox, setRRBox] = useState<boolean>(false);
   const [nilModalOpen, setNilModalOpen] = useState<boolean>(false);
   const [nilForm, setNilForm] = useState<"30" | "30A" | "31" | "31A" | null>(
     null,
@@ -1118,7 +1131,7 @@ const ReturnDashboard = () => {
                 File Returns
               </h1>
               <div className="grow"></div>
-              {isSearch && !ispayment() && (
+              {isSearch && !ispayment() && !novdec() && (
                 <button
                   className="py-1 px-4 border text-white text-lg font-semibold bg-blue-500 rounded-lg cursor-pointer"
                   onClick={() => {
@@ -1477,7 +1490,7 @@ const ReturnDashboard = () => {
           <div className="fixed bottom-4 right-4 rounded shadow bg-white p-2 flex gap-2 z-10">
             {isSearch && (
               <>
-                {!ispayment() && (
+                {!ispayment() && !novdec() && (
                   <button
                     className="py-1 px-4 border text-white text-xs rounded bg-[#162e57] cursor-pointer"
                     onClick={() => {

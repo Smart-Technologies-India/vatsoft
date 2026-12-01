@@ -35,6 +35,7 @@ import AddPaymentSubmit from "@/action/return/addpaymentsubmit";
 import {
   CentralSalesCalculation,
   NetTaxCalculation,
+  R5Turnover,
   TheBalance,
 } from "@/components/dvatreturn/vatcalculation";
 import GetReturnChallans from "@/action/return/getreturnchallans";
@@ -354,6 +355,16 @@ const Dvat16ReturnPreview = () => {
       isQuarterlyReturn(),
     );
 
+    const r5Turnover = new R5Turnover(
+      returns_entryData ?? [],
+      parseFloat(lastmonthdue),
+    );
+
+    const is_manufacturing = ["MANUFACTURER", "WHOLESALER"].includes(
+      return01.dvat04.commodity ?? "",
+    );
+    const tax_credit = is_manufacturing ? r5Turnover.get5_4() : 0;
+
     const pending_cash = thebalance.excess_cash_payment();
     const pending_payment = thebalance.balance_carried_forward();
 
@@ -410,6 +421,7 @@ const Dvat16ReturnPreview = () => {
             vatamount: submitVat,
             interestamount: submitInterest,
             totaltaxamount: submitTotal,
+            tax_credit: tax_credit.toFixed(2),
           });
 
           if (!response.status) {
@@ -427,6 +439,7 @@ const Dvat16ReturnPreview = () => {
             vatamount: "0",
             interestamount: "0",
             totaltaxamount: "0",
+            tax_credit: "0",
           });
 
           if (!response.status) {
@@ -693,6 +706,7 @@ const Dvat16ReturnPreview = () => {
               returnsentrys={returns_entryData ?? []}
               lastMonthCash={lastmonthcash}
             />
+
             {/* section 5 start here */}
             <R1TurnOverOfPurchase
               returnsentrys={returns_entryData ?? []}
@@ -745,6 +759,9 @@ const Dvat16ReturnPreview = () => {
             <S2AdjustmentOfTax
               returnsentrys={returns_entryData ?? []}
               lastMonthDue={lastmonthdue}
+              return01={return01}
+              frequencyFilings={return01?.dvat04?.frequencyFilings}
+              commodity={return01.dvat04.commodity ?? "OTHER"}
             />
             {/* page 2 end here */}
 

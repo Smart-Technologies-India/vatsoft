@@ -419,142 +419,143 @@ export const DvatChallanPayment = (props: DvatChallanPaymentProps) => {
   };
 
   const onOnlinePayment = async () => {
-    if (return01 == null) return toast.error("No return exist");
+    router.push("/dashboard/payments/add-liquor-wallet-transaction");
+    // if (return01 == null) return toast.error("No return exist");
 
-    setIsOnlineProcessing(true);
-    try {
-      // Check last payment on first return only
-      const lastPayment = await CheckLastPayment({
-        id: return01.id ?? 0,
-      });
+    // setIsOnlineProcessing(true);
+    // try {
+    //   // Check last payment on first return only
+    //   const lastPayment = await CheckLastPayment({
+    //     id: return01.id ?? 0,
+    //   });
 
-      if (!lastPayment.status) {
-        toast.error(lastPayment.message);
-        return;
-      }
+    //   if (!lastPayment.status) {
+    //     toast.error(lastPayment.message);
+    //     return;
+    //   }
 
-      if (lastPayment.data == false) {
-        toast.error(lastPayment.message);
-        return;
-      }
+    //   if (lastPayment.data == false) {
+    //     toast.error(lastPayment.message);
+    //     return;
+    //   }
 
-      const paymentBreakdown = getNetPayableBreakdown();
+    //   const paymentBreakdown = getNetPayableBreakdown();
 
-      // For quarterly filing, update all 3 returns; for monthly, update only the selected return
-      const returnsToUpdate =
-        return01.dvat04?.frequencyFilings === "QUARTERLY"
-          ? quarterlyReturns
-          : [return01];
+    //   // For quarterly filing, update all 3 returns; for monthly, update only the selected return
+    //   const returnsToUpdate =
+    //     return01.dvat04?.frequencyFilings === "QUARTERLY"
+    //       ? quarterlyReturns
+    //       : [return01];
 
-      let finalOrderId: string | undefined;
+    //   let finalOrderId: string | undefined;
 
-      for (let i = 0; i < returnsToUpdate.length; i++) {
-        const returnToUpdate = returnsToUpdate[i];
-        const isLastReturn = i === returnsToUpdate.length - 1;
+    //   for (let i = 0; i < returnsToUpdate.length; i++) {
+    //     const returnToUpdate = returnsToUpdate[i];
+    //     const isLastReturn = i === returnsToUpdate.length - 1;
 
-        // For quarterly: use 0 values for first two returns, actual values for last return
-        // For monthly: always use actual values
-        const submitPenalty =
-          return01.dvat04?.frequencyFilings === "QUARTERLY" && !isLastReturn
-            ? "0"
-            : paymentBreakdown.penalty.toFixed(0);
-        const submitInterest =
-          return01.dvat04?.frequencyFilings === "QUARTERLY" && !isLastReturn
-            ? "0"
-            : paymentBreakdown.interestamount.toFixed(0);
-        const submitVat =
-          return01.dvat04?.frequencyFilings === "QUARTERLY" && !isLastReturn
-            ? "0"
-            : paymentBreakdown.vatamount.toFixed(0);
-        const submitTotal =
-          return01.dvat04?.frequencyFilings === "QUARTERLY" && !isLastReturn
-            ? "0"
-            : paymentBreakdown.totaltaxamount.toFixed(0);
-        const submitChallanVat =
-          return01.dvat04?.frequencyFilings === "QUARTERLY" && !isLastReturn
-            ? "0"
-            : return01.dvat04?.compositionScheme
-              ? getVatAmountcomp().toFixed(0)
-              : remaingVat.toFixed(0);
-        const submitChallanInterest =
-          return01.dvat04?.frequencyFilings === "QUARTERLY" && !isLastReturn
-            ? "0"
-            : return01.dvat04?.compositionScheme
-              ? getInterestAmountcomp().toFixed(0)
-              : remainingInterest.toFixed(0);
-        const submitChallanPenalty =
-          return01.dvat04?.frequencyFilings === "QUARTERLY" && !isLastReturn
-            ? "0"
-            : return01.dvat04?.compositionScheme
-              ? getPenaltyAmountcomp().toFixed(0)
-              : remainingPenalty.toFixed(0);
-        const submitChallanOther =
-          return01.dvat04?.frequencyFilings === "QUARTERLY" && !isLastReturn
-            ? "0"
-            : return01.dvat04?.compositionScheme
-              ? "0"
-              : centralSales.netpayable().toFixed(0);
+    //     // For quarterly: use 0 values for first two returns, actual values for last return
+    //     // For monthly: always use actual values
+    //     const submitPenalty =
+    //       return01.dvat04?.frequencyFilings === "QUARTERLY" && !isLastReturn
+    //         ? "0"
+    //         : paymentBreakdown.penalty.toFixed(0);
+    //     const submitInterest =
+    //       return01.dvat04?.frequencyFilings === "QUARTERLY" && !isLastReturn
+    //         ? "0"
+    //         : paymentBreakdown.interestamount.toFixed(0);
+    //     const submitVat =
+    //       return01.dvat04?.frequencyFilings === "QUARTERLY" && !isLastReturn
+    //         ? "0"
+    //         : paymentBreakdown.vatamount.toFixed(0);
+    //     const submitTotal =
+    //       return01.dvat04?.frequencyFilings === "QUARTERLY" && !isLastReturn
+    //         ? "0"
+    //         : paymentBreakdown.totaltaxamount.toFixed(0);
+    //     const submitChallanVat =
+    //       return01.dvat04?.frequencyFilings === "QUARTERLY" && !isLastReturn
+    //         ? "0"
+    //         : return01.dvat04?.compositionScheme
+    //           ? getVatAmountcomp().toFixed(0)
+    //           : remaingVat.toFixed(0);
+    //     const submitChallanInterest =
+    //       return01.dvat04?.frequencyFilings === "QUARTERLY" && !isLastReturn
+    //         ? "0"
+    //         : return01.dvat04?.compositionScheme
+    //           ? getInterestAmountcomp().toFixed(0)
+    //           : remainingInterest.toFixed(0);
+    //     const submitChallanPenalty =
+    //       return01.dvat04?.frequencyFilings === "QUARTERLY" && !isLastReturn
+    //         ? "0"
+    //         : return01.dvat04?.compositionScheme
+    //           ? getPenaltyAmountcomp().toFixed(0)
+    //           : remainingPenalty.toFixed(0);
+    //     const submitChallanOther =
+    //       return01.dvat04?.frequencyFilings === "QUARTERLY" && !isLastReturn
+    //         ? "0"
+    //         : return01.dvat04?.compositionScheme
+    //           ? "0"
+    //           : centralSales.netpayable().toFixed(0);
 
-        const submitPendingPayment =
-          return01.dvat04?.frequencyFilings === "QUARTERLY" && !isLastReturn
-            ? "0"
-            : Math.abs(pendingpayment()).toFixed(2);
-        const submitPendingCash =
-          return01.dvat04?.frequencyFilings === "QUARTERLY" && !isLastReturn
-            ? "0"
-            : (
-                (isNegative(pendingcashone())
-                  ? Math.abs(pendingcashone())
-                  : 0) +
-                (isNegative(pendingcashtwo()) ? Math.abs(pendingcashtwo()) : 0)
-              ).toFixed(2);
+    //     const submitPendingPayment =
+    //       return01.dvat04?.frequencyFilings === "QUARTERLY" && !isLastReturn
+    //         ? "0"
+    //         : Math.abs(pendingpayment()).toFixed(2);
+    //     const submitPendingCash =
+    //       return01.dvat04?.frequencyFilings === "QUARTERLY" && !isLastReturn
+    //         ? "0"
+    //         : (
+    //             (isNegative(pendingcashone())
+    //               ? Math.abs(pendingcashone())
+    //               : 0) +
+    //             (isNegative(pendingcashtwo()) ? Math.abs(pendingcashtwo()) : 0)
+    //           ).toFixed(2);
 
-        // Only create challan for the last return; for first 2 returns, only update with zero values
-        if (isLastReturn || return01.dvat04?.frequencyFilings !== "QUARTERLY") {
-          const response = await AddPaymentOnline({
-            id: returnToUpdate.id,
-            penalty: submitPenalty,
-            pending_payment: submitPendingPayment,
-            pending_cash: submitPendingCash,
-            interestamount: submitInterest,
-            totaltaxamount: submitTotal,
-            vatamount: submitVat,
+    //     // Only create challan for the last return; for first 2 returns, only update with zero values
+    //     if (isLastReturn || return01.dvat04?.frequencyFilings !== "QUARTERLY") {
+    //       const response = await AddPaymentOnline({
+    //         id: returnToUpdate.id,
+    //         penalty: submitPenalty,
+    //         pending_payment: submitPendingPayment,
+    //         pending_cash: submitPendingCash,
+    //         interestamount: submitInterest,
+    //         totaltaxamount: submitTotal,
+    //         vatamount: submitVat,
 
-            challan_vat: submitChallanVat,
-            challan_interest: submitChallanInterest,
-            challan_penalty: submitChallanPenalty,
-            challan_other: submitChallanOther,
-            challan_total_tax_amount: (
-              parseFloat(submitChallanVat) +
-              parseFloat(submitChallanInterest) +
-              parseFloat(submitChallanPenalty) +
-              parseFloat(submitChallanOther)
-            ).toFixed(0),
-          });
+    //         challan_vat: submitChallanVat,
+    //         challan_interest: submitChallanInterest,
+    //         challan_penalty: submitChallanPenalty,
+    //         challan_other: submitChallanOther,
+    //         challan_total_tax_amount: (
+    //           parseFloat(submitChallanVat) +
+    //           parseFloat(submitChallanInterest) +
+    //           parseFloat(submitChallanPenalty) +
+    //           parseFloat(submitChallanOther)
+    //         ).toFixed(0),
+    //       });
 
-          if (!response.status) {
-            toast.error(response.message);
-            return;
-          }
+    //       if (!response.status) {
+    //         toast.error(response.message);
+    //         return;
+    //       }
 
-          // Store order_id from last return (for redirect)
-          if (isLastReturn && response.data?.order_id) {
-            finalOrderId = response.data.order_id;
-          }
-        }
-      }
+    //       // Store order_id from last return (for redirect)
+    //       if (isLastReturn && response.data?.order_id) {
+    //         finalOrderId = response.data.order_id;
+    //       }
+    //     }
+    //   }
 
-      if (!finalOrderId && return01.dvat04?.frequencyFilings === "QUARTERLY") {
-        toast.error("Unable to initialize payment session.");
-        return;
-      }
+    //   if (!finalOrderId && return01.dvat04?.frequencyFilings === "QUARTERLY") {
+    //     toast.error("Unable to initialize payment session.");
+    //     return;
+    //   }
 
-      if (finalOrderId) {
-        router.push(`/payamount?pi=${encodeURIComponent(finalOrderId)}`);
-      }
-    } finally {
-      setIsOnlineProcessing(false);
-    }
+    //   if (finalOrderId) {
+    //     router.push(`/payamount?pi=${encodeURIComponent(finalOrderId)}`);
+    //   }
+    // } finally {
+    //   setIsOnlineProcessing(false);
+    // }
   };
 
   const getNetPayableBreakdown = () => {
@@ -961,7 +962,7 @@ export const DvatChallanPayment = (props: DvatChallanPaymentProps) => {
                           disabled={isOnlineProcessing}
                           onClick={onOnlinePayment}
                         >
-                          {isOnlineProcessing ? "Redirecting..." : "Pay Online"}
+                          {isOnlineProcessing ? "Redirecting..." : "Recharge Wallet"}
                         </Button>
                       )}
                     </div>

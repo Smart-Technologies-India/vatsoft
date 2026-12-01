@@ -4,7 +4,9 @@ import utc from "dayjs/plugin/utc";
 import {
   CategoryOfEntry,
   challan,
+  Dvat04Commodity,
   DvatType,
+  FrequencyFilings,
   InputTaxCredit,
   NaturePurchase,
   NaturePurchaseOption,
@@ -439,11 +441,64 @@ export class S1adjustment extends CreditDebit {
 export class S2adjustment extends CreditDebit {
   readonly returns_entry: returns_entry[];
   readonly lastMonthDue: number;
-  constructor(returns_entry: returns_entry[], lastMonthDue: number) {
+  readonly return01: returns_01;
+  readonly frequencyFilings: FrequencyFilings;
+  readonly commodity: Dvat04Commodity;
+  constructor(
+    returns_entry: returns_entry[],
+    lastMonthDue: number,
+    return01: returns_01,
+    frequencyFilings: FrequencyFilings,
+    commodity: Dvat04Commodity,
+  ) {
     super(returns_entry);
     this.returns_entry = returns_entry;
     this.lastMonthDue = lastMonthDue;
+    this.return01 = return01;
+    this.frequencyFilings = frequencyFilings;
+    this.commodity = commodity;
   }
+
+  get5_1 = (): PercentageOutput => {
+    let increase: number = 0;
+    let decrease: number = 0;
+    const output: returns_entry[] = this.returns_entry.filter(
+      (val: returns_entry) =>
+        val.dvat_type == DvatType.DVAT_30 &&
+        val.category_of_entry == CategoryOfEntry.INVOICE &&
+        val.nature_purchase == NaturePurchase.CAPITAL_GOODS &&
+        val.nature_purchase_option == NaturePurchaseOption.REGISTER_DEALERS &&
+        val.input_tax_credit == InputTaxCredit.ITC_ELIGIBLE,
+    );
+    for (let i = 0; i < output.length; i++) {
+      increase = increase + parseFloat(output[i].amount ?? "0");
+      decrease = decrease + parseFloat(output[i].vatamount ?? "0");
+    }
+    return {
+      increase: parseFloat(increase.toFixed(2)),
+      decrease: parseFloat(decrease.toFixed(2)),
+    };
+  };
+  get5_2 = (): PercentageOutput => {
+    let increase: number = 0;
+    let decrease: number = 0;
+    const output: returns_entry[] = this.returns_entry.filter(
+      (val: returns_entry) =>
+        val.dvat_type == DvatType.DVAT_30 &&
+        val.category_of_entry == CategoryOfEntry.INVOICE &&
+        val.nature_purchase == NaturePurchase.OTHER_GOODS &&
+        val.nature_purchase_option == NaturePurchaseOption.REGISTER_DEALERS &&
+        val.input_tax_credit == InputTaxCredit.ITC_ELIGIBLE,
+    );
+    for (let i = 0; i < output.length; i++) {
+      increase = increase + parseFloat(output[i].amount ?? "0");
+      decrease = decrease + parseFloat(output[i].vatamount ?? "0");
+    }
+    return {
+      increase: parseFloat(increase.toFixed(2)),
+      decrease: parseFloat(decrease.toFixed(2)),
+    };
+  };
 
   total_C = (): number => {
     return this.getCreditNote().decrease + this.lastMonthDue;
@@ -455,6 +510,66 @@ export class S2adjustment extends CreditDebit {
 
   total = (): number => {
     return this.total_C() - this.total_D();
+  };
+
+  getQuarterlyEntries = (): returns_entry[] => {
+    // Filter entries where invoice_date is in November (11) or December (12)
+    console.log(this.returns_entry.length);
+    return this.returns_entry.filter((val: returns_entry) => {
+      const month = dayjs(val.invoice_date).month() + 1; // dayjs month is 0-indexed
+      return month === 11 || month === 12;
+    });
+  };
+
+  getQuarterlyAdjustments = (): number => {
+    const filteredEntries = this.getQuarterlyEntries();
+    console.log("Filtered quarterly entries:", filteredEntries);
+    let get5_1_value: number = 0;
+    let get5_2_value: number = 0;
+
+    for (let i = 0; i < filteredEntries.length; i++) {
+      if (
+        filteredEntries[i].dvat_type == DvatType.DVAT_30 &&
+        filteredEntries[i].category_of_entry == CategoryOfEntry.INVOICE &&
+        filteredEntries[i].nature_purchase == NaturePurchase.CAPITAL_GOODS &&
+        filteredEntries[i].nature_purchase_option ==
+          NaturePurchaseOption.REGISTER_DEALERS &&
+        filteredEntries[i].input_tax_credit == InputTaxCredit.ITC_ELIGIBLE
+      ) {
+        get5_1_value =
+          get5_1_value + parseFloat(filteredEntries[i].vatamount ?? "0");
+      }
+      if (
+        filteredEntries[i].dvat_type == DvatType.DVAT_30 &&
+        filteredEntries[i].category_of_entry == CategoryOfEntry.INVOICE &&
+        filteredEntries[i].nature_purchase == NaturePurchase.OTHER_GOODS &&
+        filteredEntries[i].nature_purchase_option ==
+          NaturePurchaseOption.REGISTER_DEALERS &&
+        filteredEntries[i].input_tax_credit == InputTaxCredit.ITC_ELIGIBLE
+      ) {
+        get5_2_value =
+          get5_2_value + parseFloat(filteredEntries[i].vatamount ?? "0");
+      }
+    }
+
+    return parseFloat((get5_1_value + get5_2_value).toFixed(2));
+  };
+
+  other_adjustments = (): number => {
+    if (this.commodity == "LIQUOR" || this.commodity == "RESTAURANT") {
+      if (
+        this.frequencyFilings === "MONTHLY" &&
+        this.return01.year == "2026" &&
+        ["November", "December"].includes(this.return01.month ?? "")
+      ) {
+        return this.get5_1().decrease + this.get5_2().decrease;
+      }
+      if (this.frequencyFilings === "QUARTERLY") {
+        console.log("Quarterly adjustments being calculated");
+        return this.getQuarterlyAdjustments();
+      }
+    }
+    return 0;
   };
 }
 

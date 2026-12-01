@@ -80,8 +80,8 @@ const ApproveWalletRefund = async (payload: {
           sellerId: dvat.tin_master_id ?? 1,
           type: "CREDIT",
           old_wallet: currentWallet,
-          new_wallet: newWalletAmount.toString(),
-          amount: totalAmount.toString(),
+          new_wallet: newWalletAmount.toFixed(2),
+          amount: totalAmount.toFixed(2),
           invoice_number: `REFUND-${payload.walletRefundId}`,
           status: "ACTIVE",
         },
@@ -102,7 +102,7 @@ const ApproveWalletRefund = async (payload: {
       const updatedDvat = await tx.dvat04.update({
         where: { id: walletRefund.dvatId },
         data: {
-          wallet: newWalletAmount.toString(),
+          wallet: newWalletAmount.toFixed(2),
         },
       });
 

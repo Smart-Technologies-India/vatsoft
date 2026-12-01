@@ -1070,33 +1070,35 @@ const DocumentWiseDetails = () => {
   };
 
   const handlePayVat = async () => {
-    if (!selectedGroup || selectedGroup.records.length === 0) return;
+    router.push("/dashboard/payments/add-liquor-wallet-transaction");
 
-    setIsPayVatLoading(true);
-    const response = await CreateLiquorSaleChallan({
-      purchaseId: selectedGroup.records[0].id,
-    });
-    setIsPayVatLoading(false);
+    // if (!selectedGroup || selectedGroup.records.length === 0) return;
 
-    if (!response.status || !response.data) {
-      toast.error(response.message);
-      return;
-    }
+    // setIsPayVatLoading(true);
+    // const response = await CreateLiquorSaleChallan({
+    //   purchaseId: selectedGroup.records[0].id,
+    // });
+    // setIsPayVatLoading(false);
 
-    if (response.data.isPaid) {
-      if (selectedGroup.records.some((r) => canAcceptRecord(r))) {
-        await handleAcceptGroupAll();
-      } else {
-        toast.info("VAT is already paid for this invoice.");
-      }
-      return;
-    }
+    // if (!response.status || !response.data) {
+    //   toast.error(response.message);
+    //   return;
+    // }
 
-    router.push(
-      `/dashboard/stock/liquor-challan/${encryptURLData(
-        response.data.challanId.toString(),
-      )}`,
-    );
+    // if (response.data.isPaid) {
+    //   if (selectedGroup.records.some((r) => canAcceptRecord(r))) {
+    //     await handleAcceptGroupAll();
+    //   } else {
+    //     toast.info("VAT is already paid for this invoice.");
+    //   }
+    //   return;
+    // }
+
+    // router.push(
+    //   `/dashboard/stock/liquor-challan/${encryptURLData(
+    //     response.data.challanId.toString(),
+    //   )}`,
+    // );
   };
 
   // Fetch wallet balance when modal opens
@@ -1773,7 +1775,7 @@ const DocumentWiseDetails = () => {
                             >
                               {isPayVatLoading || isGroupAcceptLoading
                                 ? "Please wait..."
-                                : "Pay VAT and Accept"}
+                                : "Recharge Wallet"}
                             </button>
                           </>
                         )}
@@ -2099,6 +2101,43 @@ const DocumentWiseDetails = () => {
                               type="default"
                               onClick={async () => {
                                 setToolbarActionsOpen(false);
+
+                                for (const purchase of dailyPurchase) {
+                                  if (
+                                    ["RESTAURANT", "LIQUOR"].includes(
+                                      dvatdata?.commodity ?? "",
+                                    )
+                                  ) {
+                                    if (
+                                      purchase.records.every(
+                                        (record) =>
+                                          record.payment_status !=
+                                          "DEALER_PAID",
+                                      )
+                                    ) {
+                                      toast.error(
+                                        "All records for this purchase must be paid before generating DVAT 30/30 A.",
+                                      );
+                                      return;
+                                    }
+                                  } else {
+                                    if (
+                                      purchase.records.every(
+                                        (record) =>
+                                          !(
+                                            record.payment_status == "PAID" ||
+                                            record.payment_status ==
+                                              "DEALER_PAID"
+                                          ),
+                                      )
+                                    ) {
+                                      toast.error(
+                                        "All records for this purchase must be PAID before generating DVAT 30/30 A.",
+                                      );
+                                      return;
+                                    }
+                                  }
+                                }
                                 if (
                                   hasPendingAcceptable ||
                                   (await hasPendingAcceptableForSelectedPeriodAcrossAll())

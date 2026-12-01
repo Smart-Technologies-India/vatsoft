@@ -1,9 +1,12 @@
 import {
   CategoryOfEntry,
+  Dvat04Commodity,
   DvatType,
+  FrequencyFilings,
   InputTaxCredit,
   NaturePurchase,
   NaturePurchaseOption,
+  returns_01,
   returns_entry,
 } from "@prisma/client";
 import { useSearchParams } from "next/navigation";
@@ -17,12 +20,18 @@ interface PercentageOutput {
 interface S2AdjustmentOfTaxProps {
   returnsentrys: returns_entry[];
   lastMonthDue: string;
+  return01: returns_01;
+  frequencyFilings: FrequencyFilings;
+  commodity: Dvat04Commodity;
 }
 
 const S2AdjustmentOfTax = (props: S2AdjustmentOfTaxProps) => {
   const s2adjustment = new S2adjustment(
     props.returnsentrys,
     parseFloat(props.lastMonthDue),
+    props.return01,
+    props.frequencyFilings,
+    props.commodity,
   );
 
   const searchparam = useSearchParams();
@@ -180,7 +189,7 @@ const S2AdjustmentOfTax = (props: S2AdjustmentOfTaxProps) => {
             0
           </td>
           <td className="border border-black px-2 leading-4 text-[0.6rem]">
-            0
+            0{/* {s2adjustment.other_adjustments()} */}
           </td>
         </tr>
         <tr className="w-full">

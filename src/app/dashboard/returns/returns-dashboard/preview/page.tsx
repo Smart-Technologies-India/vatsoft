@@ -407,6 +407,7 @@ const Dvat16ReturnPreview = () => {
         pending_cash: pendingPayment.toFixed(2),
       }),
       totaltaxamount: totalTaxAmount.toFixed(2),
+      tax_credit: "0",
     });
 
     if (!response.status) return toast.error(response.message);
@@ -1125,6 +1126,9 @@ const Dvat16ReturnPreview = () => {
             <S2AdjustmentOfTax
               returnsentrys={returns_entryData ?? []}
               lastMonthDue={lastmonthdue}
+              return01={return01}
+              frequencyFilings={return01?.dvat04?.frequencyFilings}
+              commodity={return01.dvat04.commodity ?? "OTHER"}
             />
             {/* page 2 end here */}
 

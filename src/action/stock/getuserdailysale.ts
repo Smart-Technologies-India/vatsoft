@@ -90,11 +90,11 @@ const GetUserDailySale = async (
     // Red (not paid) first, then Green (paid)
     const invoiceGroups = allDistinctInvoices.map((inv) => {
       let sortKey = 1; // default: green (paid)
-      
+
       if (!inv.is_paid) {
         sortKey = 0; // red (not paid) - comes first
       }
-      
+
       return {
         invoice_number: inv.invoice_number,
         invoice_date: inv.invoice_date,
@@ -109,7 +109,9 @@ const GetUserDailySale = async (
       if (a.sortKey !== b.sortKey) {
         return a.sortKey - b.sortKey;
       }
-      return new Date(b.invoice_date).getTime() - new Date(a.invoice_date).getTime();
+      return (
+        new Date(b.invoice_date).getTime() - new Date(a.invoice_date).getTime()
+      );
     });
 
     const totalCount = invoiceGroups.length;

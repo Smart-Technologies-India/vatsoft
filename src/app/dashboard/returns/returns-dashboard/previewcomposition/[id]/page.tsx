@@ -283,6 +283,7 @@ const Dvat16ReturnPreview = () => {
         .decrease.toFixed(2),
       interestamount: interest.toFixed(2),
       totaltaxamount: total.toFixed(2),
+      tax_credit: "0",
     };
 
     // Submit payment to all months with same details
