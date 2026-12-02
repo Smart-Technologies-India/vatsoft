@@ -346,11 +346,15 @@ async function calculateReturnMetrics(
       ? parseFloat(lastmonthreturn.excess_cash_next_month ?? "0")
       : 0,
   );
+
   const r5Turnover = new R5Turnover(
     returnforms,
     !isBeforeApril2026 && lastmonthreturn
       ? parseFloat(lastmonthreturn.excess_itc_next_month ?? "0")
       : 0,
+    updateresponse,
+    updateresponse.dvat04.frequencyFilings,
+    updateresponse.dvat04.commodity ?? "OTHER",
   );
 
   const returnForCalculation: typeof updateresponse = {
@@ -370,6 +374,8 @@ async function calculateReturnMetrics(
       ? parseFloat(lastmonthreturn.excess_cash_next_month ?? "0")
       : 0,
     isQuarterlyFiling,
+    updateresponse.dvat04.frequencyFilings,
+    updateresponse.dvat04.commodity ?? "OTHER",
   );
 
   const centralSales = new CentralSalesCalculation(
@@ -383,6 +389,8 @@ async function calculateReturnMetrics(
       ? parseFloat(lastmonthreturn.excess_cash_next_month ?? "0")
       : 0,
     isQuarterlyFiling,
+    updateresponse.dvat04.frequencyFilings,
+    updateresponse.dvat04.commodity ?? "OTHER",
   );
 
   const thebalance = new TheBalance(
@@ -396,6 +404,8 @@ async function calculateReturnMetrics(
       ? parseFloat(lastmonthreturn.excess_cash_next_month ?? "0")
       : 0,
     isQuarterlyFiling,
+    updateresponse.dvat04.frequencyFilings,
+    updateresponse.dvat04.commodity ?? "OTHER",
   );
 
   const vatpaidchallan: number = challans.reduce((acc: number, curr: any) => {

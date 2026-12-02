@@ -1,15 +1,26 @@
-import { returns_entry } from "@prisma/client";
+import {
+  Dvat04Commodity,
+  FrequencyFilings,
+  returns_01,
+  returns_entry,
+} from "@prisma/client";
 import { R5Turnover } from "./vatcalculation";
 
 interface R1TurnOverOfPurchaseProps {
   returnsentrys: returns_entry[];
   lastMonthDue: string;
+  return01: returns_01;
+  frequencyFilings: FrequencyFilings;
+  commodity: Dvat04Commodity;
 }
 
 const R1TurnOverOfPurchase = (props: R1TurnOverOfPurchaseProps) => {
   const r5Turnover = new R5Turnover(
     props.returnsentrys,
     parseFloat(props.lastMonthDue),
+    props.return01,
+    props.frequencyFilings,
+    props.commodity,
   );
 
   return (

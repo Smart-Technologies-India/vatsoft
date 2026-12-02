@@ -501,6 +501,9 @@ const Dvat16ReturnPreview = () => {
             <R1TurnOverOfPurchase
               returnsentrys={returns_entryData ?? []}
               lastMonthDue={lastmonthdue}
+              return01={return01}
+              frequencyFilings={return01.dvat04.frequencyFilings}
+              commodity={return01.dvat04.commodity ?? "OTHER"}
             />
             {/* section 6 start here */}
             <NetTax
@@ -514,6 +517,8 @@ const Dvat16ReturnPreview = () => {
                 (acc, entry) => acc + parseFloat(entry.total_tax_amount ?? "0"),
                 0,
               )}
+              frequencyFilings={return01.dvat04.frequencyFilings}
+              commodity={return01.dvat04.commodity ?? "OTHER"}
             />
             {/* section 7 start here */}
             <THEBALANCE1
@@ -523,6 +528,8 @@ const Dvat16ReturnPreview = () => {
               lastMonthCash={lastmonthcash}
               isComp={return01?.dvat04.frequencyFilings === "QUARTERLY"}
               paidChallans={paidChallans}
+              frequencyFilings={return01.dvat04.frequencyFilings}
+              commodity={return01.dvat04.commodity ?? "OTHER"}
             />
 
             {/* section 8 start here */}
@@ -533,6 +540,8 @@ const Dvat16ReturnPreview = () => {
               lastMonthCash={lastmonthcash}
               isComp={return01?.dvat04.frequencyFilings === "QUARTERLY"}
               paidChallans={paidChallans}
+              frequencyFilings={return01.dvat04.frequencyFilings}
+              commodity={return01.dvat04.commodity ?? "OTHER"}
             />
 
             {/* section 9 start here */}
@@ -561,8 +570,10 @@ const Dvat16ReturnPreview = () => {
               return01={return01}
               lastMonthDue={lastmonthdue}
               lastMonthCash={lastmonthcash}
-              isComp={return01?.dvat04.frequencyFilings === "QUARTERLY"}
+              isComp={return01.dvat04.frequencyFilings === "QUARTERLY"}
               paidChallans={paidChallans}
+              frequencyFilings={return01.dvat04.frequencyFilings}
+              commodity={return01.dvat04.commodity ?? "OTHER"}
               challan_amount={paidChallans.reduce(
                 (acc, entry) => acc + parseFloat(entry.total_tax_amount ?? "0"),
                 0,

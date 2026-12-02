@@ -39,11 +39,29 @@ import {
 } from "../dvatreturn/vatcalculation";
 import GetReturnChallans from "@/action/return/getreturnchallans";
 import ServerTime from "@/action/servertime";
+import AddLiquorWalletTransaction from "@/action/liquor/addwallettransaction";
+import { FormProvider, useForm, useFormContext } from "react-hook-form";
+import { valibotResolver } from "@hookform/resolvers/valibot";
+import * as v from "valibot";
+import { encryptURLData } from "@/utils/methods";
 
 interface PercentageOutput {
   increase: string;
   decrease: string;
 }
+
+const AddLiquorWalletTransactionSchema = v.object({
+  amount: v.pipe(
+    v.string(),
+    v.minLength(1, "Amount is required"),
+    v.regex(/^\d+(\.\d{1,2})?$/, "Amount must be a valid number"),
+  ),
+  remark: v.optional(v.string()),
+});
+
+type AddLiquorWalletTransactionForm = v.InferInput<
+  typeof AddLiquorWalletTransactionSchema
+>;
 
 type DvatChallanPaymentProps = {
   returnid: string;
@@ -110,6 +128,15 @@ export const DvatChallanPayment = (props: DvatChallanPaymentProps) => {
   const [paidChallans, setPaidChallans] = useState<challan[]>([]);
 
   const [user, setUser] = useState<user | null>(null);
+  // const [showRechargeForm, setShowRechargeForm] = useState<boolean>(false);
+  const [isWalletSubmitting, setIsWalletSubmitting] = useState<boolean>(false);
+  const walletForm = useForm<AddLiquorWalletTransactionForm>({
+    resolver: valibotResolver(AddLiquorWalletTransactionSchema),
+    defaultValues: {
+      amount: "",
+      remark: "",
+    },
+  });
 
   useEffect(() => {
     const init = async () => {
@@ -418,144 +445,45 @@ export const DvatChallanPayment = (props: DvatChallanPaymentProps) => {
     }
   };
 
-  const onOnlinePayment = async () => {
-    router.push("/dashboard/payments/add-liquor-wallet-transaction");
-    // if (return01 == null) return toast.error("No return exist");
+  // const onOnlinePayment = async () => {
+  //   setShowRechargeForm(true);
+  // };
 
-    // setIsOnlineProcessing(true);
-    // try {
-    //   // Check last payment on first return only
-    //   const lastPayment = await CheckLastPayment({
-    //     id: return01.id ?? 0,
-    //   });
+  const onWalletSubmit = async (data: AddLiquorWalletTransactionForm) => {
+    setIsWalletSubmitting(true);
+    try {
+      const amountNum = parseFloat(data.amount);
+      if (isNaN(amountNum) || amountNum <= 0) {
+        toast.error("Amount must be greater than 0.");
+        return;
+      }
+      if (!return01) {
+        toast.error("Return data not available.");
+        return;
+      }
 
-    //   if (!lastPayment.status) {
-    //     toast.error(lastPayment.message);
-    //     return;
-    //   }
+      const transaction_response = await AddLiquorWalletTransaction({
+        amount: amountNum,
+        remark: data.remark,
+        month: return01.month ?? undefined,
+        year: return01.year,
+      });
 
-    //   if (lastPayment.data == false) {
-    //     toast.error(lastPayment.message);
-    //     return;
-    //   }
+      if (transaction_response.status && transaction_response.data) {
+        toast.success(transaction_response.message);
+        walletForm.reset({ amount: "", remark: "" });
 
-    //   const paymentBreakdown = getNetPayableBreakdown();
+        router.push(
+          `/dashboard/payments/saved-challan/${encryptURLData(transaction_response.data.challanId.toString())}`,
+        );
+      } else {
+        toast.error(transaction_response.message);
+      }
 
-    //   // For quarterly filing, update all 3 returns; for monthly, update only the selected return
-    //   const returnsToUpdate =
-    //     return01.dvat04?.frequencyFilings === "QUARTERLY"
-    //       ? quarterlyReturns
-    //       : [return01];
-
-    //   let finalOrderId: string | undefined;
-
-    //   for (let i = 0; i < returnsToUpdate.length; i++) {
-    //     const returnToUpdate = returnsToUpdate[i];
-    //     const isLastReturn = i === returnsToUpdate.length - 1;
-
-    //     // For quarterly: use 0 values for first two returns, actual values for last return
-    //     // For monthly: always use actual values
-    //     const submitPenalty =
-    //       return01.dvat04?.frequencyFilings === "QUARTERLY" && !isLastReturn
-    //         ? "0"
-    //         : paymentBreakdown.penalty.toFixed(0);
-    //     const submitInterest =
-    //       return01.dvat04?.frequencyFilings === "QUARTERLY" && !isLastReturn
-    //         ? "0"
-    //         : paymentBreakdown.interestamount.toFixed(0);
-    //     const submitVat =
-    //       return01.dvat04?.frequencyFilings === "QUARTERLY" && !isLastReturn
-    //         ? "0"
-    //         : paymentBreakdown.vatamount.toFixed(0);
-    //     const submitTotal =
-    //       return01.dvat04?.frequencyFilings === "QUARTERLY" && !isLastReturn
-    //         ? "0"
-    //         : paymentBreakdown.totaltaxamount.toFixed(0);
-    //     const submitChallanVat =
-    //       return01.dvat04?.frequencyFilings === "QUARTERLY" && !isLastReturn
-    //         ? "0"
-    //         : return01.dvat04?.compositionScheme
-    //           ? getVatAmountcomp().toFixed(0)
-    //           : remaingVat.toFixed(0);
-    //     const submitChallanInterest =
-    //       return01.dvat04?.frequencyFilings === "QUARTERLY" && !isLastReturn
-    //         ? "0"
-    //         : return01.dvat04?.compositionScheme
-    //           ? getInterestAmountcomp().toFixed(0)
-    //           : remainingInterest.toFixed(0);
-    //     const submitChallanPenalty =
-    //       return01.dvat04?.frequencyFilings === "QUARTERLY" && !isLastReturn
-    //         ? "0"
-    //         : return01.dvat04?.compositionScheme
-    //           ? getPenaltyAmountcomp().toFixed(0)
-    //           : remainingPenalty.toFixed(0);
-    //     const submitChallanOther =
-    //       return01.dvat04?.frequencyFilings === "QUARTERLY" && !isLastReturn
-    //         ? "0"
-    //         : return01.dvat04?.compositionScheme
-    //           ? "0"
-    //           : centralSales.netpayable().toFixed(0);
-
-    //     const submitPendingPayment =
-    //       return01.dvat04?.frequencyFilings === "QUARTERLY" && !isLastReturn
-    //         ? "0"
-    //         : Math.abs(pendingpayment()).toFixed(2);
-    //     const submitPendingCash =
-    //       return01.dvat04?.frequencyFilings === "QUARTERLY" && !isLastReturn
-    //         ? "0"
-    //         : (
-    //             (isNegative(pendingcashone())
-    //               ? Math.abs(pendingcashone())
-    //               : 0) +
-    //             (isNegative(pendingcashtwo()) ? Math.abs(pendingcashtwo()) : 0)
-    //           ).toFixed(2);
-
-    //     // Only create challan for the last return; for first 2 returns, only update with zero values
-    //     if (isLastReturn || return01.dvat04?.frequencyFilings !== "QUARTERLY") {
-    //       const response = await AddPaymentOnline({
-    //         id: returnToUpdate.id,
-    //         penalty: submitPenalty,
-    //         pending_payment: submitPendingPayment,
-    //         pending_cash: submitPendingCash,
-    //         interestamount: submitInterest,
-    //         totaltaxamount: submitTotal,
-    //         vatamount: submitVat,
-
-    //         challan_vat: submitChallanVat,
-    //         challan_interest: submitChallanInterest,
-    //         challan_penalty: submitChallanPenalty,
-    //         challan_other: submitChallanOther,
-    //         challan_total_tax_amount: (
-    //           parseFloat(submitChallanVat) +
-    //           parseFloat(submitChallanInterest) +
-    //           parseFloat(submitChallanPenalty) +
-    //           parseFloat(submitChallanOther)
-    //         ).toFixed(0),
-    //       });
-
-    //       if (!response.status) {
-    //         toast.error(response.message);
-    //         return;
-    //       }
-
-    //       // Store order_id from last return (for redirect)
-    //       if (isLastReturn && response.data?.order_id) {
-    //         finalOrderId = response.data.order_id;
-    //       }
-    //     }
-    //   }
-
-    //   if (!finalOrderId && return01.dvat04?.frequencyFilings === "QUARTERLY") {
-    //     toast.error("Unable to initialize payment session.");
-    //     return;
-    //   }
-
-    //   if (finalOrderId) {
-    //     router.push(`/payamount?pi=${encodeURIComponent(finalOrderId)}`);
-    //   }
-    // } finally {
-    //   setIsOnlineProcessing(false);
-    // }
+   
+    } finally {
+      setIsWalletSubmitting(false);
+    }
   };
 
   const getNetPayableBreakdown = () => {
@@ -604,6 +532,8 @@ export const DvatChallanPayment = (props: DvatChallanPaymentProps) => {
     parseFloat(lastmonthdue),
     parseFloat(lastmonthcash),
     return01.dvat04.frequencyFilings === "QUARTERLY",
+    return01.dvat04.frequencyFilings,
+    return01.dvat04.commodity ?? "OTHER",
   );
   const centralSales = new CentralSalesCalculation(
     returns_entryData ?? [],
@@ -612,6 +542,8 @@ export const DvatChallanPayment = (props: DvatChallanPaymentProps) => {
     parseFloat(lastmonthdue),
     parseFloat(lastmonthcash),
     return01.dvat04.frequencyFilings === "QUARTERLY",
+    return01.dvat04.frequencyFilings,
+    return01.dvat04.commodity ?? "OTHER",
   );
 
   const paidvatamount = paidChallans.reduce((total, challan) => {
@@ -693,9 +625,7 @@ export const DvatChallanPayment = (props: DvatChallanPaymentProps) => {
   const getTotalTaxAmount = (): number => {
     if (return01?.dvat04?.compositionScheme) {
       const total: number =
-        getVatAmountcomp() +
-        getInterestAmountcomp() +
-        getPenaltyAmountcomp();
+        getVatAmountcomp() + getInterestAmountcomp() + getPenaltyAmountcomp();
       return total;
     } else {
       const total: number =
@@ -767,21 +697,21 @@ export const DvatChallanPayment = (props: DvatChallanPaymentProps) => {
           </div>
           <div>
             <p className="text-sm">Email</p>
-            <p className="text-sm  font-medium">{user?.email}</p>
+            <p className="text-sm  font-medium">{return01.dvat04.email}</p>
           </div>
           <div>
             <p className="text-sm">Mobile</p>
-            <p className="text-sm  font-medium">{user?.mobileOne}</p>
-          </div>
-          <div>
-            <p className="text-sm">User TIN Number</p>
             <p className="text-sm  font-medium">
-              {return01?.dvat04?.tinNumber}
+              {return01.dvat04.contact_one}
             </p>
           </div>
           <div>
+            <p className="text-sm">User TIN Number</p>
+            <p className="text-sm  font-medium">{return01.dvat04.tinNumber}</p>
+          </div>
+          <div>
             <p className="text-sm">Address</p>
-            <p className="text-sm  font-medium">{user?.address}</p>
+            <p className="text-sm  font-medium">{return01.dvat04.address}</p>
           </div>
         </div>
 
@@ -792,6 +722,16 @@ export const DvatChallanPayment = (props: DvatChallanPaymentProps) => {
           <div>
             <p className="text-sm">Reason for challan</p>
             <p className="text-sm font-medium">VATPAYMENT</p>
+          </div>
+          <div>
+            <p className="text-sm">Month</p>
+            <p className="text-sm font-medium">
+              {return01?.month}-{return01?.year}
+            </p>
+          </div>
+          <div>
+            <p className="text-sm">Quarter</p>
+            <p className="text-sm font-medium">{return01?.quarter}</p>
           </div>
         </div>
 
@@ -948,23 +888,28 @@ export const DvatChallanPayment = (props: DvatChallanPaymentProps) => {
                     </div>
 
                     <div className="flex gap-2 mt-3 justify-end">
-                      {Math.round(getTotalTaxAmount()) == 0 ? (
-                        <Button
-                          type="primary"
-                          disabled={isFileReturnProcessing}
-                          onClick={onFileReturn}
-                        >
-                          {isFileReturnProcessing ? "Filing..." : "File Return"}
-                        </Button>
-                      ) : (
-                        <Button
-                          type="primary"
-                          disabled={isOnlineProcessing}
-                          onClick={onOnlinePayment}
-                        >
-                          {isOnlineProcessing ? "Redirecting..." : "Recharge Wallet"}
-                        </Button>
-                      )}
+                      {
+                        Math.round(getTotalTaxAmount()) == 0 && (
+                          <Button
+                            type="primary"
+                            disabled={isFileReturnProcessing}
+                            onClick={onFileReturn}
+                          >
+                            {isFileReturnProcessing
+                              ? "Filing..."
+                              : "File Return"}
+                          </Button>
+                        )
+                        // : (
+                        //   <Button
+                        //     type="primary"
+                        //     disabled={isOnlineProcessing}
+                        //     onClick={onOnlinePayment}
+                        //   >
+                        //     {isOnlineProcessing ? "Redirecting..." : "Recharge Wallet"}
+                        //   </Button>
+                        // )
+                      }
                     </div>
                   </div>
                 </div>
@@ -972,6 +917,86 @@ export const DvatChallanPayment = (props: DvatChallanPaymentProps) => {
             )}
           </div>
         </div>
+
+        {Math.round(getTotalTaxAmount()) != 0 && return01 && (
+          <div className="">
+            <div className="py-1 text-sm font-medium border-y-2 border-gray-300 mt-4">
+              Recharge Amount
+            </div>
+
+            <FormProvider {...walletForm}>
+              <form onSubmit={walletForm.handleSubmit(onWalletSubmit)}>
+                <div className="flex gap-4 mt-4">
+                  <Table className="border">
+                    <TableHeader>
+                      <TableRow className="bg-gray-100">
+                        <TableHead className="whitespace-nowrap text-center px-2 border">
+                          Payment Description
+                        </TableHead>
+                        <TableHead className="whitespace-nowrap text-center px-2 w-60 border">
+                          Amount (₹)
+                        </TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      <TableRow>
+                        <TableCell className="text-left p-2 border">
+                          Liquor Wallet Credit / Top-up Amount
+                        </TableCell>
+                        <TableCell className="text-center p-2 border">
+                          <input
+                            type="number"
+                            step="0.01"
+                            placeholder="0.00"
+                            {...walletForm.register("amount")}
+                            className="w-full px-2 py-1 border rounded"
+                          />
+                        </TableCell>
+                      </TableRow>
+                    </TableBody>
+                  </Table>
+                  <div className="w-60 bg-green-50 border border-green-200 rounded p-3">
+                    <p className="text-xs text-green-700">
+                      Total Payable Amount
+                    </p>
+                    <p className="text-2xl font-bold text-green-900">
+                      ₹{" "}
+                      {(
+                        parseFloat(walletForm.watch("amount") ?? "0") || 0
+                      ).toFixed(2)}
+                    </p>
+                    <p className="text-xs text-gray-600 mt-2">
+                      {parseFloat(walletForm.watch("amount") ?? "0") > 0
+                        ? new ToWords({
+                            localeCode: "en-IN",
+                          }).convert(
+                            parseFloat(walletForm.watch("amount") ?? "0"),
+                            {
+                              currency: false,
+                            },
+                          )
+                        : "Zero"}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="mt-6 flex gap-4">
+                  <Button
+                    htmlType="submit"
+                    type="primary"
+                    size="large"
+                    loading={isWalletSubmitting}
+                    disabled={isWalletSubmitting}
+                  >
+                    {isWalletSubmitting
+                      ? "Processing..."
+                      : "Proceed to Payment"}
+                  </Button>
+                </div>
+              </form>
+            </FormProvider>
+          </div>
+        )}
       </main>
     </>
   );

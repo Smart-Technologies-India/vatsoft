@@ -10,6 +10,8 @@ import { Quarter } from "@prisma/client";
 interface AddLiquorWalletTransactionPayload {
   amount: number;
   remark?: string;
+  year?: string;
+  month?: string;
 }
 
 interface AddLiquorWalletTransactionResult {
@@ -90,8 +92,8 @@ const AddLiquorWalletTransaction = async (
     let existingReturn = await prisma.returns_01.findFirst({
       where: {
         dvat04Id: currentDvatId,
-        year: currentYear,
-        month: months[parseInt(currentMonth) - 1],
+        year: payload.year ?? currentYear,
+        month: payload.month ?? months[parseInt(currentMonth) - 1],
         deletedAt: null,
         deletedById: null,
       },
@@ -139,9 +141,11 @@ const AddLiquorWalletTransaction = async (
         data: {
           rr_number: ``,
           return_type: "ORIGINAL",
-          year: currentYear,
-          month: monthsnames[parseInt(currentMonth) - 1],
-          quarter: quarters[monthsnames[parseInt(currentMonth) - 1]],
+          year: payload.year ?? currentYear,
+          month: payload.month ?? monthsnames[parseInt(currentMonth) - 1],
+          quarter: payload.month
+            ? quarters[payload.month]
+            : quarters[monthsnames[parseInt(currentMonth) - 1]],
           dvat04Id: currentDvatId,
           file_status: "ACTIVE",
           remarks: returnRemark,

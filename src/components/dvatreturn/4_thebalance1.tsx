@@ -1,18 +1,11 @@
 import {
-  CategoryOfEntry,
   challan,
-  DvatType,
-  InputTaxCredit,
-  NaturePurchase,
-  NaturePurchaseOption,
-  PurchaseType,
+  Dvat04Commodity,
+  FrequencyFilings,
   returns_01,
   returns_entry,
-  SaleOf,
-  SaleOfInterstate,
 } from "@prisma/client";
-import { useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+
 import { TheBalance } from "./vatcalculation";
 
 const formateDate = (date: Date): string => {
@@ -43,6 +36,8 @@ interface THEBALANCEProps {
   isComp: boolean;
   paidChallans: challan[];
   lastMonthCash: string;
+  frequencyFilings: FrequencyFilings;
+  commodity: Dvat04Commodity;
 }
 
 const THEBALANCE1 = (props: THEBALANCEProps) => {
@@ -53,6 +48,8 @@ const THEBALANCE1 = (props: THEBALANCEProps) => {
     parseFloat(props.lastMonthDue),
     parseFloat(props.lastMonthCash),
     props.isComp,
+    props.frequencyFilings,
+    props.commodity,
   );
   const paidChallanCpins = props.paidChallans
     .map((challan) => challan.cpin)

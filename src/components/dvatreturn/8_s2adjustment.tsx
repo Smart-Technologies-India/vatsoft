@@ -1,21 +1,11 @@
 import {
-  CategoryOfEntry,
   Dvat04Commodity,
-  DvatType,
   FrequencyFilings,
-  InputTaxCredit,
-  NaturePurchase,
-  NaturePurchaseOption,
   returns_01,
   returns_entry,
 } from "@prisma/client";
 import { useSearchParams } from "next/navigation";
 import { S2adjustment } from "./vatcalculation";
-
-interface PercentageOutput {
-  increase: string;
-  decrease: string;
-}
 
 interface S2AdjustmentOfTaxProps {
   returnsentrys: returns_entry[];
@@ -189,7 +179,7 @@ const S2AdjustmentOfTax = (props: S2AdjustmentOfTaxProps) => {
             0
           </td>
           <td className="border border-black px-2 leading-4 text-[0.6rem]">
-            0{/* {s2adjustment.other_adjustments()} */}
+            {s2adjustment.other_adjustments()}
           </td>
         </tr>
         <tr className="w-full">

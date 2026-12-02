@@ -1,4 +1,10 @@
-import { challan, returns_01, returns_entry } from "@prisma/client";
+import {
+  challan,
+  Dvat04Commodity,
+  FrequencyFilings,
+  returns_01,
+  returns_entry,
+} from "@prisma/client";
 import { useSearchParams } from "next/navigation";
 import { CentralSalesCalculation, TheBalance } from "./vatcalculation";
 
@@ -9,6 +15,8 @@ interface THEBALANCEProps {
   lastMonthCash: string;
   isComp: boolean;
   paidChallans: challan[];
+  frequencyFilings: FrequencyFilings;
+  commodity: Dvat04Commodity;
 }
 
 const THEBALANCE2 = (props: THEBALANCEProps) => {
@@ -19,6 +27,8 @@ const THEBALANCE2 = (props: THEBALANCEProps) => {
     parseFloat(props.lastMonthDue),
     parseFloat(props.lastMonthCash),
     props.isComp,
+    props.frequencyFilings,
+    props.commodity,
   );
   const centralSales = new CentralSalesCalculation(
     props.returnsentrys,
@@ -27,6 +37,8 @@ const THEBALANCE2 = (props: THEBALANCEProps) => {
     parseFloat(props.lastMonthDue),
     parseFloat(props.lastMonthCash),
     props.isComp,
+    props.frequencyFilings,
+    props.commodity,
   );
 
   return (

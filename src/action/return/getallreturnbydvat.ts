@@ -86,6 +86,7 @@ const GetAllReturnByDvat = async (
             name: true,
             compositionScheme: true,
             frequencyFilings: true,
+            commodity: true,
           },
         },
       },
@@ -137,6 +138,8 @@ const GetAllReturnByDvat = async (
           parseFloat(lastmonthdata?.data?.returns_01?.pending_payment ?? "0"),
           parseFloat(lastmonthdata?.data?.returns_01?.cash_payment ?? "0"),
           ret.compositionScheme || false,
+          ret.dvat04.frequencyFilings,
+          ret.dvat04.commodity ?? "OTHER",
         );
 
         const vat = parseFloat(ret.vatamount || "0");

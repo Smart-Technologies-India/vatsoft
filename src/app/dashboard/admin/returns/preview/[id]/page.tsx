@@ -474,6 +474,9 @@ const AdminDvat16ReturnPreview = () => {
             <R1TurnOverOfPurchase
               returnsentrys={returns_entryData ?? []}
               lastMonthDue={lastmonthdue}
+              return01={return01}
+              frequencyFilings={return01?.dvat04?.frequencyFilings}
+              commodity={return01.dvat04.commodity ?? "OTHER"}
             />
             {/* section 6 start here */}
             <NetTax
@@ -487,6 +490,8 @@ const AdminDvat16ReturnPreview = () => {
                 0,
               )}
               lastMonthCash={lastmonthcash}
+              frequencyFilings={return01.dvat04.frequencyFilings}
+              commodity={return01.dvat04.commodity ?? "OTHER"}
             />
             {/* section 7 start here */}
             <THEBALANCE1
@@ -496,6 +501,8 @@ const AdminDvat16ReturnPreview = () => {
               lastMonthCash={lastmonthcash}
               isComp={isQuarterlyReturn()}
               paidChallans={paidChallans}
+              frequencyFilings={return01.dvat04.frequencyFilings}
+              commodity={return01.dvat04.commodity ?? "OTHER"}
             />
 
             {/* section 8 start here */}
@@ -506,6 +513,8 @@ const AdminDvat16ReturnPreview = () => {
               lastMonthCash={lastmonthcash}
               isComp={isQuarterlyReturn()}
               paidChallans={paidChallans}
+              frequencyFilings={return01.dvat04.frequencyFilings}
+              commodity={return01.dvat04.commodity ?? "OTHER"}
             />
 
             {/* section 9 start here */}
@@ -536,6 +545,8 @@ const AdminDvat16ReturnPreview = () => {
               lastMonthCash={lastmonthcash}
               isComp={isQuarterlyReturn()}
               paidChallans={paidChallans}
+              frequencyFilings={return01?.dvat04?.frequencyFilings}
+              commodity={return01.dvat04.commodity ?? "OTHER"}
               challan_amount={paidChallans.reduce(
                 (acc, entry) => acc + parseFloat(entry.total_tax_amount ?? "0"),
                 0,

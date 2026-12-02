@@ -101,10 +101,11 @@ const AddPaymentSubmit = async (
       }
 
       const taxCreditAmount = parseFloat(payload.tax_credit || "0");
+      let currentWalletBalance = parseFloat(updateresponse.dvat04.wallet || "0");
+
       if (taxCreditAmount > 0) {
         //   add the tex credit amount in wallet column
-        const currentWallet = parseFloat(updateresponse.dvat04.wallet || "0");
-        const newWalletBalance = currentWallet + taxCreditAmount;
+        const newWalletBalance = currentWalletBalance + taxCreditAmount;
 
         const dvat_response = await prisma.dvat04.update({
           where: {
@@ -124,7 +125,7 @@ const AddPaymentSubmit = async (
             sellerId: 1,
             dvatId: updateresponse.dvat04Id,
             type: "CREDIT",
-            old_wallet: currentWallet.toFixed(2),
+            old_wallet: currentWalletBalance.toFixed(2),
             new_wallet: newWalletBalance.toFixed(2),
             invoice_number: `ITC-${updateresponse.id}-${updateresponse.month}`,
             status: "ACTIVE",
@@ -137,12 +138,14 @@ const AddPaymentSubmit = async (
             "Something went wrong! Unable to create liquor wallet history",
           );
         }
+
+        currentWalletBalance = newWalletBalance;
       }
 
       const penalty = parseFloat(payload.penalty || "0");
+
       if (penalty > 0) {
-        const currentwallet = parseFloat(updateresponse.dvat04.wallet || "0");
-        const newWallet = currentwallet - penalty;
+        const newWallet = currentWalletBalance - penalty;
 
         const dvat_response_penalty = await prisma.dvat04.update({
           where: {
@@ -162,7 +165,7 @@ const AddPaymentSubmit = async (
               sellerId: 1,
               dvatId: updateresponse.dvat04Id,
               type: "DEBIT",
-              old_wallet: currentwallet.toFixed(2),
+              old_wallet: currentWalletBalance.toFixed(2),
               new_wallet: newWallet.toFixed(2),
               invoice_number: `PENALTY-${updateresponse.id}-${updateresponse.month}`,
               status: "ACTIVE",
@@ -175,12 +178,13 @@ const AddPaymentSubmit = async (
             "Something went wrong! Unable to create liquor wallet history for penalty",
           );
         }
+
+        currentWalletBalance = newWallet;
       }
 
       const interest = parseFloat(payload.interestamount || "0");
       if (interest > 0) {
-        const currentwallet = parseFloat(updateresponse.dvat04.wallet || "0");
-        const newWallet = currentwallet - interest;
+        const newWallet = currentWalletBalance - interest;
 
         const dvat_response_interest = await prisma.dvat04.update({
           where: {
@@ -200,7 +204,7 @@ const AddPaymentSubmit = async (
               sellerId: 1,
               dvatId: updateresponse.dvat04Id,
               type: "DEBIT",
-              old_wallet: currentwallet.toFixed(2),
+              old_wallet: currentWalletBalance.toFixed(2),
               new_wallet: newWallet.toFixed(2),
               invoice_number: `INTEREST-${updateresponse.id}-${updateresponse.month}`,
               status: "ACTIVE",
@@ -213,6 +217,8 @@ const AddPaymentSubmit = async (
             "Something went wrong! Unable to create liquor wallet history for interest",
           );
         }
+
+        currentWalletBalance = newWallet;
       }
 
       const isQuarterlyFiling =

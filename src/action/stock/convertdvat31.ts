@@ -229,6 +229,14 @@ const ConvertDvat31 = async (
             returns_01Id: { in: allQuarterlyReturns.map((r) => r.id) },
             isnil: true,
             deletedAt: null,
+            OR: [
+              {
+                dvat_type: "DVAT_31",
+              },
+              {
+                dvat_type: "DVAT_31_A",
+              },
+            ],
           },
           data: {
             updatedById: currentUserId,
@@ -255,6 +263,14 @@ const ConvertDvat31 = async (
             returns_01Id: returnInvoice.id,
             isnil: true,
             deletedAt: null,
+            OR: [
+              {
+                dvat_type: "DVAT_31",
+              },
+              {
+                dvat_type: "DVAT_31_A",
+              },
+            ],
           },
           data: {
             updatedById: currentUserId,

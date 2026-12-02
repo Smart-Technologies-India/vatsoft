@@ -1,4 +1,9 @@
-import { challan, returns_01, returns_entry } from "@prisma/client";
+import {Dvat04Commodity, 
+  challan,
+  FrequencyFilings,
+  returns_01,
+  returns_entry,
+} from "@prisma/client";
 import { NetTaxCalculation } from "./vatcalculation";
 
 interface NetTaxProps {
@@ -9,6 +14,8 @@ interface NetTaxProps {
   challan_amount: number;
   paidChallans: challan[];
   lastMonthCash: string;
+  frequencyFilings: FrequencyFilings;
+  commodity: Dvat04Commodity;
 }
 
 const NetTax = (props: NetTaxProps) => {
@@ -19,6 +26,8 @@ const NetTax = (props: NetTaxProps) => {
     parseFloat(props.lastMonthDue),
     parseFloat(props.lastMonthCash),
     props.isComp,
+    props.frequencyFilings,
+    props.commodity,
   );
 
   return (

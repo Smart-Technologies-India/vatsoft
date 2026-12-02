@@ -528,6 +528,8 @@ const DownloadChallan = ({ params }: { params: { id: string } }) => {
         parseFloat(lastmonthdue),
         parseFloat(lastmonthcash),
         return01.dvat04.frequencyFilings === "QUARTERLY",
+        return01.dvat04.frequencyFilings,
+        return01.dvat04.commodity ?? "OTHER",
       )
     : null;
   const centralSales = return01
@@ -538,6 +540,8 @@ const DownloadChallan = ({ params }: { params: { id: string } }) => {
         parseFloat(lastmonthdue),
         parseFloat(lastmonthcash),
         return01.dvat04.frequencyFilings === "QUARTERLY",
+        return01.dvat04.frequencyFilings,
+        return01.dvat04.commodity ?? "OTHER",
       )
     : null;
 

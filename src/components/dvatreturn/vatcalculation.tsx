@@ -331,11 +331,23 @@ export class R4Turnover extends CreditDebit {
 export class R5Turnover extends CreditDebit {
   readonly returns_entry: returns_entry[];
   readonly lastmonthdue: number;
+  readonly return01: returns_01;
+  readonly frequencyFilings: FrequencyFilings;
+  readonly commodity: Dvat04Commodity;
 
-  constructor(returns_entry: returns_entry[], lastmonthdue: number) {
+  constructor(
+    returns_entry: returns_entry[],
+    lastmonthdue: number,
+    return01: returns_01,
+    frequencyFilings: FrequencyFilings,
+    commodity: Dvat04Commodity,
+  ) {
     super(returns_entry);
     this.returns_entry = returns_entry;
     this.lastmonthdue = lastmonthdue;
+    this.return01 = return01;
+    this.frequencyFilings = frequencyFilings;
+    this.commodity = commodity;
   }
   get5_1 = (): PercentageOutput => {
     let increase: number = 0;
@@ -407,12 +419,86 @@ export class R5Turnover extends CreditDebit {
       this.getCreditNote().decrease -
       this.getDebitNote().decrease -
       this.getGoodsReturnsNote().decrease +
-      this.lastmonthdue
+      this.lastmonthdue +
+      this.total()
     );
   };
 
   get5_6 = (): number => {
     return this.get5_4() + this.get5_5();
+  };
+
+  total_C = (): number => {
+    return this.getCreditNote().decrease;
+  };
+
+  total_D = (): number => {
+    return (
+      this.getDebitNote().decrease +
+      this.getGoodsReturnsNote().decrease +
+      this.other_adjustments()
+    );
+  };
+
+  total = (): number => {
+    return this.total_C() - this.total_D();
+  };
+
+  getQuarterlyEntries = (): returns_entry[] => {
+    // Filter entries where invoice_date is in November (11) or December (12)
+    return this.returns_entry.filter((val: returns_entry) => {
+      const month = dayjs(val.invoice_date).month() + 1; // dayjs month is 0-indexed
+      return month === 11 || month === 12;
+    });
+  };
+
+  getQuarterlyAdjustments = (): number => {
+    const filteredEntries = this.getQuarterlyEntries();
+    let get5_1_value: number = 0;
+    let get5_2_value: number = 0;
+
+    for (let i = 0; i < filteredEntries.length; i++) {
+      if (
+        filteredEntries[i].dvat_type == DvatType.DVAT_30 &&
+        filteredEntries[i].category_of_entry == CategoryOfEntry.INVOICE &&
+        filteredEntries[i].nature_purchase == NaturePurchase.CAPITAL_GOODS &&
+        filteredEntries[i].nature_purchase_option ==
+          NaturePurchaseOption.REGISTER_DEALERS &&
+        filteredEntries[i].input_tax_credit == InputTaxCredit.ITC_ELIGIBLE
+      ) {
+        get5_1_value =
+          get5_1_value + parseFloat(filteredEntries[i].vatamount ?? "0");
+      }
+      if (
+        filteredEntries[i].dvat_type == DvatType.DVAT_30 &&
+        filteredEntries[i].category_of_entry == CategoryOfEntry.INVOICE &&
+        filteredEntries[i].nature_purchase == NaturePurchase.OTHER_GOODS &&
+        filteredEntries[i].nature_purchase_option ==
+          NaturePurchaseOption.REGISTER_DEALERS &&
+        filteredEntries[i].input_tax_credit == InputTaxCredit.ITC_ELIGIBLE
+      ) {
+        get5_2_value =
+          get5_2_value + parseFloat(filteredEntries[i].vatamount ?? "0");
+      }
+    }
+
+    return parseFloat((get5_1_value + get5_2_value).toFixed(2));
+  };
+
+  other_adjustments = (): number => {
+    if (this.commodity == "LIQUOR" || this.commodity == "RESTAURANT") {
+      if (
+        this.frequencyFilings === "MONTHLY" &&
+        this.return01.year == "2026" &&
+        ["November", "December"].includes(this.return01.month ?? "")
+      ) {
+        return this.get5_1().decrease + this.get5_2().decrease;
+      }
+      if (this.frequencyFilings === "QUARTERLY") {
+        return this.getQuarterlyAdjustments();
+      }
+    }
+    return 0;
   };
 }
 
@@ -505,7 +591,11 @@ export class S2adjustment extends CreditDebit {
   };
 
   total_D = (): number => {
-    return this.getDebitNote().decrease + this.getGoodsReturnsNote().decrease;
+    return (
+      this.getDebitNote().decrease +
+      this.getGoodsReturnsNote().decrease +
+      this.other_adjustments()
+    );
   };
 
   total = (): number => {
@@ -514,7 +604,6 @@ export class S2adjustment extends CreditDebit {
 
   getQuarterlyEntries = (): returns_entry[] => {
     // Filter entries where invoice_date is in November (11) or December (12)
-    console.log(this.returns_entry.length);
     return this.returns_entry.filter((val: returns_entry) => {
       const month = dayjs(val.invoice_date).month() + 1; // dayjs month is 0-indexed
       return month === 11 || month === 12;
@@ -523,7 +612,6 @@ export class S2adjustment extends CreditDebit {
 
   getQuarterlyAdjustments = (): number => {
     const filteredEntries = this.getQuarterlyEntries();
-    console.log("Filtered quarterly entries:", filteredEntries);
     let get5_1_value: number = 0;
     let get5_2_value: number = 0;
 
@@ -783,6 +871,8 @@ export class NetTaxCalculation extends CreditDebit {
   readonly lastMonthCash: number;
   readonly return01: returns_01;
   readonly isComp: boolean;
+  readonly frequencyFilings: FrequencyFilings;
+  readonly commodity: Dvat04Commodity;
   constructor(
     returns_entry: returns_entry[],
     paidChallans: challan[],
@@ -790,6 +880,8 @@ export class NetTaxCalculation extends CreditDebit {
     lastMonthDue: number,
     lastMonthCash: number,
     isComp: boolean,
+    frequencyFilings: FrequencyFilings,
+    commodity: Dvat04Commodity,
   ) {
     super(returns_entry);
     this.returns_entry = returns_entry;
@@ -798,11 +890,19 @@ export class NetTaxCalculation extends CreditDebit {
     this.lastMonthCash = lastMonthCash;
     this.return01 = return01;
     this.isComp = isComp;
+    this.frequencyFilings = frequencyFilings;
+    this.commodity = commodity;
   }
 
   getR6_1 = (): number => {
     const r4turnover = new R4Turnover(this.returns_entry, this.lastMonthCash);
-    const r5turnover = new R5Turnover(this.returns_entry, this.lastMonthDue);
+    const r5turnover = new R5Turnover(
+      this.returns_entry,
+      this.lastMonthDue,
+      this.return01,
+      this.frequencyFilings,
+      this.commodity,
+    );
     return parseFloat((r4turnover.get4_10() - r5turnover.get5_6()).toFixed(2));
   };
 
@@ -1067,6 +1167,8 @@ export class TheBalance {
   readonly isComp: boolean;
   readonly netTaxCalculation: NetTaxCalculation;
   readonly centralSalesCalculation: CentralSalesCalculation;
+  readonly frequencyFilings: FrequencyFilings;
+  readonly commodity: Dvat04Commodity;
   constructor(
     returns_entry: returns_entry[],
     paidChallans: challan[],
@@ -1074,6 +1176,8 @@ export class TheBalance {
     lastMonthDue: number,
     lastMonthCash: number,
     isComp: boolean,
+    frequencyFilings: FrequencyFilings,
+    commodity: Dvat04Commodity,
   ) {
     this.returns_entry = returns_entry;
     this.paidChallans = paidChallans;
@@ -1081,6 +1185,8 @@ export class TheBalance {
     this.lastMonthCash = lastMonthCash;
     this.return01 = return01;
     this.isComp = isComp;
+    this.frequencyFilings = frequencyFilings;
+    this.commodity = commodity;
     this.netTaxCalculation = new NetTaxCalculation(
       this.returns_entry,
       this.paidChallans,
@@ -1088,6 +1194,8 @@ export class TheBalance {
       this.lastMonthDue,
       this.lastMonthCash,
       this.isComp,
+      this.frequencyFilings,
+      this.commodity,
     );
     this.centralSalesCalculation = new CentralSalesCalculation(
       this.returns_entry,
@@ -1096,6 +1204,8 @@ export class TheBalance {
       this.lastMonthDue,
       this.lastMonthCash,
       this.isComp,
+      this.frequencyFilings,
+      this.commodity,
     );
   }
 
@@ -1209,6 +1319,8 @@ export class CentralSalesCalculation {
   readonly lastMonthCash: number;
   readonly return01: returns_01;
   readonly isComp: boolean;
+  readonly frequencyFilings: FrequencyFilings;
+  readonly commodity: Dvat04Commodity;
 
   readonly r4Turnover: R4Turnover;
   readonly creditDebit: CreditDebit;
@@ -1219,6 +1331,8 @@ export class CentralSalesCalculation {
     lastMonthDue: number,
     lastMonthCash: number,
     isComp: boolean,
+    frequencyFilings: FrequencyFilings,
+    commodity: Dvat04Commodity,
   ) {
     this.returns_entry = returns_entry;
     this.paidChallans = paidChallans;
@@ -1226,6 +1340,8 @@ export class CentralSalesCalculation {
     this.lastMonthCash = lastMonthCash;
     this.return01 = return01;
     this.isComp = isComp;
+    this.frequencyFilings = frequencyFilings;
+    this.commodity = commodity;
     this.r4Turnover = new R4Turnover(returns_entry, lastMonthCash);
     this.creditDebit = new CreditDebit(returns_entry);
   }
@@ -1589,6 +1705,8 @@ export class CentralSalesCalculation {
       this.lastMonthDue,
       this.lastMonthCash,
       this.isComp,
+      this.frequencyFilings,
+      this.commodity,
     );
     const r6_1 = netTaxCalculation.getR6_1();
     if (r6_1 > 0) return 0;
