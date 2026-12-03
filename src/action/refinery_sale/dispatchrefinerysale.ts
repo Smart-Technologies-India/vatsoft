@@ -6,6 +6,7 @@ import prisma from "../../../prisma/database";
 import { errorToString } from "@/utils/methods";
 import { parse, isValid } from "date-fns";
 import CreateDailyPurchase from "../stock/createdailypuchase";
+import { PURCHASE_STATUS } from "@prisma/client";
 
 export interface DispatchPayload {
   id: number; // any row id of the invoice
@@ -330,6 +331,7 @@ const DispatchRefinerySale = async (
         is_against_e1form: false,
         is_export: false,
         is_accept: true,
+        payment_status: PURCHASE_STATUS.PAID,
       });
 
       if (!stockResponse.status) {

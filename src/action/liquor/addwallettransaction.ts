@@ -7,6 +7,21 @@ import { customAlphabet } from "nanoid";
 import { errorToString } from "@/utils/methods";
 import { Quarter } from "@prisma/client";
 
+const MONTH_NAMES = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+
 interface AddLiquorWalletTransactionPayload {
   amount: number;
   remark?: string;
@@ -17,6 +32,9 @@ interface AddLiquorWalletTransactionPayload {
 interface AddLiquorWalletTransactionResult {
   challanId: number;
   amount: string;
+  returnMonth: string;
+  returnYear: string;
+  returnMonthNumber: number;
 }
 
 const AddLiquorWalletTransaction = async (
@@ -68,32 +86,77 @@ const AddLiquorWalletTransaction = async (
     const amountStr = payload.amount.toFixed(2);
     const challanRemark = `LIQUOR_WALLET_TOPUP#AMOUNT:${amountStr}#DATE:${new Date().toISOString().split("T")[0]}${payload.remark ? `#REMARK:${payload.remark}` : ""}`;
 
-    // Get current date to determine month and year
-    const currentDate = new Date();
-    const currentMonth = String(currentDate.getMonth() + 1).padStart(2, "0");
-    const currentYear = String(currentDate.getFullYear());
+    // Determine which month the challan should be assigned to
+    let challanMonthInfo;
+    
+    if (payload.month && payload.year) {
+      // User selected a specific month from dropdown
+      const monthNumber = MONTH_NAMES.indexOf(payload.month) + 1;
+      challanMonthInfo = {
+        month: payload.month,
+        year: payload.year,
+        monthNumber: monthNumber,
+      };
+    } else {
+      const currentDate = new Date();
+      const currentDayOfMonth = currentDate.getDate();
+      const currentMonth = currentDate.getMonth(); // 0-11
+      const currentYear = String(currentDate.getFullYear());
 
-    const months = [
-      "January",
-      "February",
-      "March",
-      "April",
-      "May",
-      "June",
-      "July",
-      "August",
-      "September",
-      "October",
-      "November",
-      "December",
-    ];
+      // Get previous month
+      const previousMonthIndex = currentMonth === 0 ? 11 : currentMonth - 1;
+      const previousMonthName = MONTH_NAMES[previousMonthIndex];
+      const previousMonthYear = currentMonth === 0 ? String(Number(currentYear) - 1) : currentYear;
 
-    // Check if a return already exists for current month/year
+      // Check previous month return filing status
+      const previousMonthReturn = await prisma.returns_01.findFirst({
+        where: {
+          dvat04Id: currentDvatId,
+          month: previousMonthName,
+          year: previousMonthYear,
+          deletedAt: null,
+          deletedById: null,
+        },
+        select: {
+          status: true,
+        },
+      });
+
+      // If previous month return is PAID, use current month
+      if (previousMonthReturn && previousMonthReturn.status === "PAID") {
+        const currentMonthName = MONTH_NAMES[currentMonth];
+        challanMonthInfo = {
+          month: currentMonthName,
+          year: currentYear,
+          monthNumber: currentMonth + 1,
+        };
+      } 
+      // Previous month return is either not PAID or doesn't exist
+      // If current date is 15 or later, assign to current month (15+ days grace period)
+      else if (currentDayOfMonth >= 15) {
+        const currentMonthName = MONTH_NAMES[currentMonth];
+        challanMonthInfo = {
+          month: currentMonthName,
+          year: currentYear,
+          monthNumber: currentMonth + 1,
+        };
+      } 
+      // If current date is before 15th, assign to previous month (extra time to settle)
+      else {
+        challanMonthInfo = {
+          month: previousMonthName,
+          year: previousMonthYear,
+          monthNumber: previousMonthIndex + 1,
+        };
+      }
+    }
+
+    // Check if a return already exists for the determined month/year
     let existingReturn = await prisma.returns_01.findFirst({
       where: {
         dvat04Id: currentDvatId,
-        year: payload.year ?? currentYear,
-        month: payload.month ?? months[parseInt(currentMonth) - 1],
+        year: challanMonthInfo.year,
+        month: challanMonthInfo.month,
         deletedAt: null,
         deletedById: null,
       },
@@ -103,21 +166,6 @@ const AddLiquorWalletTransaction = async (
     });
 
     let returnId: number;
-
-    const monthsnames = [
-      "January",
-      "February",
-      "March",
-      "April",
-      "May",
-      "June",
-      "July",
-      "August",
-      "September",
-      "October",
-      "November",
-      "December",
-    ];
 
     const quarters: Record<string, Quarter> = {
       April: Quarter.QUARTER1,
@@ -136,16 +184,14 @@ const AddLiquorWalletTransaction = async (
 
     // If return doesn't exist, create a new one
     if (!existingReturn) {
-      const returnRemark = `AUTO_LIQUOR_WALLET_TOPUP#${currentYear}#${currentMonth}`;
+      const returnRemark = `AUTO_LIQUOR_WALLET_TOPUP#${challanMonthInfo.year}#${challanMonthInfo.monthNumber}`;
       const newReturn = await prisma.returns_01.create({
         data: {
           rr_number: ``,
           return_type: "ORIGINAL",
-          year: payload.year ?? currentYear,
-          month: payload.month ?? monthsnames[parseInt(currentMonth) - 1],
-          quarter: payload.month
-            ? quarters[payload.month]
-            : quarters[monthsnames[parseInt(currentMonth) - 1]],
+          year: challanMonthInfo.year,
+          month: challanMonthInfo.month,
+          quarter: quarters[challanMonthInfo.month],
           dvat04Id: currentDvatId,
           file_status: "ACTIVE",
           remarks: returnRemark,
@@ -192,6 +238,9 @@ const AddLiquorWalletTransaction = async (
       data: {
         challanId: created.id,
         amount: amountStr,
+        returnMonth: challanMonthInfo.month,
+        returnYear: challanMonthInfo.year,
+        returnMonthNumber: challanMonthInfo.monthNumber,
       },
     });
   } catch (error) {

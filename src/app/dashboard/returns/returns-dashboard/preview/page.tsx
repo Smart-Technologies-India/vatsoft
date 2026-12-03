@@ -408,6 +408,7 @@ const Dvat16ReturnPreview = () => {
       }),
       totaltaxamount: totalTaxAmount.toFixed(2),
       tax_credit: "0",
+      balance_forward: "0",
     });
 
     if (!response.status) return toast.error(response.message);

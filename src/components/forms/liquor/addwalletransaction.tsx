@@ -17,6 +17,7 @@ import { toast } from "react-toastify";
 import { ToWords } from "to-words";
 import { encryptURLData, onFormError } from "@/utils/methods";
 import AddLiquorWalletTransaction from "@/action/liquor/addwallettransaction";
+import GetChallanMonthInfo from "@/action/challan/getchallanmonthinfo";
 import { dvat04 } from "@prisma/client";
 import GetUserDvat04 from "@/action/dvat/getuserdvat";
 import * as v from "valibot";
@@ -66,6 +67,15 @@ const AddLiquorWalletTransactionPage = (
   });
 
   const [dvatdata, setDvatData] = useState<dvat04 | null>(null);
+  const [challanMonth, setChallanMonth] = useState<string | null>(null);
+  const [challanYear, setChallanYear] = useState<string | null>(null);
+  const [challanMonthNumber, setChallanMonthNumber] = useState<number | null>(null);
+  const [hasMultipleOptions, setHasMultipleOptions] = useState(false);
+  const [availableMonths, setAvailableMonths] = useState<
+    Array<{ month: string; year: string; monthNumber: number; status: string }>
+  >([]);
+  const [selectedMonth, setSelectedMonth] = useState<string | null>(null);
+  const [selectedYear, setSelectedYear] = useState<string | null>(null);
 
   const {
     reset,
@@ -83,6 +93,18 @@ const AddLiquorWalletTransactionPage = (
       }
 
       setDvatData(dvatResponse.data);
+
+      // Fetch challan month and year info
+      const monthInfoResponse = await GetChallanMonthInfo();
+      if (monthInfoResponse.status && monthInfoResponse.data) {
+        setChallanMonth(monthInfoResponse.data.month);
+        setChallanYear(monthInfoResponse.data.year);
+        setChallanMonthNumber(monthInfoResponse.data.monthNumber);
+        setHasMultipleOptions(monthInfoResponse.data.hasMultipleOptions);
+        setAvailableMonths(monthInfoResponse.data.availableMonths || []);
+        setSelectedMonth(monthInfoResponse.data.month);
+        setSelectedYear(monthInfoResponse.data.year);
+      }
     };
 
     loadData();
@@ -98,6 +120,10 @@ const AddLiquorWalletTransactionPage = (
       return toast.error("DVAT profile not found.");
     }
 
+    if (!selectedMonth || !selectedYear) {
+      return toast.error("Please select a month for the challan.");
+    }
+
     const amountNum = parseFloat(data.amount);
     if (isNaN(amountNum) || amountNum <= 0) {
       return toast.error("Amount must be greater than 0.");
@@ -106,6 +132,8 @@ const AddLiquorWalletTransactionPage = (
     const transaction_response = await AddLiquorWalletTransaction({
       amount: amountNum,
       remark: data.remark,
+      month: selectedMonth,
+      year: selectedYear,
     });
 
     if (transaction_response.status && transaction_response.data) {
@@ -218,6 +246,50 @@ const AddLiquorWalletTransactionPage = (
             </p>
           </div>
         </div>
+
+        {challanMonth && challanYear && (
+          <div className="mt-4 p-3 bg-blue-50 border border-blue-200 rounded">
+            <p className="text-sm font-medium text-blue-900">
+              📅 Return Connection Information
+            </p>
+
+            {hasMultipleOptions && availableMonths.length > 0 ? (
+              <div className="mt-3">
+                <label className="text-sm font-medium text-blue-700">
+                  Select a month for the challan:
+                </label>
+                <select
+                  value={`${selectedMonth}-${selectedYear}`}
+                  onChange={(e) => {
+                    const [month, year] = e.target.value.split("-");
+                    setSelectedMonth(month);
+                    setSelectedYear(year);
+                  }}
+                  className="mt-2 w-full px-3 py-2 border border-blue-300 rounded-md bg-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                >
+                  {availableMonths.map((opt) => (
+                    <option
+                      key={`${opt.month}-${opt.year}`}
+                      value={`${opt.month}-${opt.year}`}
+                    >
+                      {opt.month} {opt.year}
+                      {opt.status !== "CURRENT" && opt.status !== "PAID"
+                        ? ` (${opt.status})`
+                        : ""}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : (
+              <p className="text-sm text-blue-700 mt-1">
+                This challan will be connected to:{" "}
+                <span className="font-bold text-blue-900">
+                  {selectedMonth} {selectedYear}
+                </span>
+              </p>
+            )}
+          </div>
+        )}
 
         <div className="mt-6 flex gap-4">
           <Button

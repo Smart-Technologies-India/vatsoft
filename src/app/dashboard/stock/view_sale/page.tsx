@@ -8,7 +8,6 @@ import BulkDeleteSale from "@/action/stock/bulkdeletesale";
 import DeleteSaleItem from "@/action/stock/deletesaleitem";
 import UpdateInvoiceNumber from "@/action/stock/updateinvoicenumber";
 import GetSaleDeleteImpact from "@/action/stock/getsaledeleteimpact";
-import CreateSaleChallan from "@/action/challan/createsalesalechallan";
 import { PayByWalletLiquor } from "@/action/challan/paybywalletliquor";
 import GetUserDailySale, {
   DailySaleSummary,
@@ -1092,8 +1091,7 @@ const DocumentWiseDetails = () => {
           });
         }
         toast.success(response.message);
-        setIsModalOpen(false);
-        await init();
+        router.refresh();
       } else {
         toast.error(response.message);
       }

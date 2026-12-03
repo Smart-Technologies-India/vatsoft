@@ -31,7 +31,6 @@ import getReturnEntry from "@/action/return/getreturnentry";
 import GetUser from "@/action/user/getuser";
 import getPdfReturn from "@/action/return/getpdfreturn";
 import { getAuthenticatedUserId } from "@/action/auth/getuserid";
-import AddPaymentOnline from "@/action/return/addpaymentonline";
 import {
   CentralSalesCalculation,
   CompositionCalculation,
@@ -449,12 +448,12 @@ export const DvatChallanPayment = (props: DvatChallanPaymentProps) => {
   //   setShowRechargeForm(true);
   // };
 
-  const onWalletSubmit = async (data: AddLiquorWalletTransactionForm) => {
+  const onWalletSubmit = async () => {
     setIsWalletSubmitting(true);
     try {
-      const amountNum = parseFloat(data.amount);
+      const amountNum = Math.round(getTotalTaxAmount());
       if (isNaN(amountNum) || amountNum <= 0) {
-        toast.error("Amount must be greater than 0.");
+        toast.error("No pending amount to pay.");
         return;
       }
       if (!return01) {
@@ -464,14 +463,12 @@ export const DvatChallanPayment = (props: DvatChallanPaymentProps) => {
 
       const transaction_response = await AddLiquorWalletTransaction({
         amount: amountNum,
-        remark: data.remark,
         month: return01.month ?? undefined,
         year: return01.year,
       });
 
       if (transaction_response.status && transaction_response.data) {
         toast.success(transaction_response.message);
-        walletForm.reset({ amount: "", remark: "" });
 
         router.push(
           `/dashboard/payments/saved-challan/${encryptURLData(transaction_response.data.challanId.toString())}`,
@@ -479,8 +476,6 @@ export const DvatChallanPayment = (props: DvatChallanPaymentProps) => {
       } else {
         toast.error(transaction_response.message);
       }
-
-   
     } finally {
       setIsWalletSubmitting(false);
     }
@@ -709,10 +704,10 @@ export const DvatChallanPayment = (props: DvatChallanPaymentProps) => {
             <p className="text-sm">User TIN Number</p>
             <p className="text-sm  font-medium">{return01.dvat04.tinNumber}</p>
           </div>
-          <div>
+          {/* <div>
             <p className="text-sm">Address</p>
             <p className="text-sm  font-medium">{return01.dvat04.address}</p>
-          </div>
+          </div> */}
         </div>
 
         <div className="py-1 text-sm font-medium border-y-2 border-gray-300 mt-4">
@@ -787,7 +782,7 @@ export const DvatChallanPayment = (props: DvatChallanPaymentProps) => {
                   Total Challan Amount:
                 </TableCell>
                 <TableCell className="text-center p-2 border">
-                  {getTotalTaxAmount().toFixed(0)}
+                  {Math.round(getTotalTaxAmount())}
                 </TableCell>
               </TableRow>
               <TableRow>
@@ -796,7 +791,7 @@ export const DvatChallanPayment = (props: DvatChallanPaymentProps) => {
                 </TableCell>
                 <TableCell className="text-left p-2 border">
                   {capitalcase(
-                    toWords.convert(parseFloat(getTotalTaxAmount().toFixed(0))),
+                    toWords.convert(Math.round(getTotalTaxAmount())),
                   )}
                 </TableCell>
               </TableRow>
@@ -883,7 +878,7 @@ export const DvatChallanPayment = (props: DvatChallanPaymentProps) => {
                         Payable Amount
                       </span>
                       <span className="text-lg font-semibold text-gray-900">
-                        {getTotalTaxAmount().toFixed(0)}
+                        {Math.round(getTotalTaxAmount())}
                       </span>
                     </div>
 
@@ -911,6 +906,17 @@ export const DvatChallanPayment = (props: DvatChallanPaymentProps) => {
                         // )
                       }
                     </div>
+                    <Button
+                      type="primary"
+                      size="large"
+                      loading={isWalletSubmitting}
+                      disabled={isWalletSubmitting}
+                      onClick={onWalletSubmit}
+                    >
+                      {isWalletSubmitting
+                        ? "Processing..."
+                        : "Create Challan & Proceed to Payment"}
+                    </Button>
                   </div>
                 </div>
               </>
@@ -924,77 +930,25 @@ export const DvatChallanPayment = (props: DvatChallanPaymentProps) => {
               Recharge Amount
             </div>
 
-            <FormProvider {...walletForm}>
-              <form onSubmit={walletForm.handleSubmit(onWalletSubmit)}>
-                <div className="flex gap-4 mt-4">
-                  <Table className="border">
-                    <TableHeader>
-                      <TableRow className="bg-gray-100">
-                        <TableHead className="whitespace-nowrap text-center px-2 border">
-                          Payment Description
-                        </TableHead>
-                        <TableHead className="whitespace-nowrap text-center px-2 w-60 border">
-                          Amount (₹)
-                        </TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      <TableRow>
-                        <TableCell className="text-left p-2 border">
-                          Liquor Wallet Credit / Top-up Amount
-                        </TableCell>
-                        <TableCell className="text-center p-2 border">
-                          <input
-                            type="number"
-                            step="0.01"
-                            placeholder="0.00"
-                            {...walletForm.register("amount")}
-                            className="w-full px-2 py-1 border rounded"
-                          />
-                        </TableCell>
-                      </TableRow>
-                    </TableBody>
-                  </Table>
-                  <div className="w-60 bg-green-50 border border-green-200 rounded p-3">
-                    <p className="text-xs text-green-700">
-                      Total Payable Amount
-                    </p>
-                    <p className="text-2xl font-bold text-green-900">
-                      ₹{" "}
-                      {(
-                        parseFloat(walletForm.watch("amount") ?? "0") || 0
-                      ).toFixed(2)}
-                    </p>
-                    <p className="text-xs text-gray-600 mt-2">
-                      {parseFloat(walletForm.watch("amount") ?? "0") > 0
-                        ? new ToWords({
-                            localeCode: "en-IN",
-                          }).convert(
-                            parseFloat(walletForm.watch("amount") ?? "0"),
-                            {
-                              currency: false,
-                            },
-                          )
-                        : "Zero"}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="mt-6 flex gap-4">
-                  <Button
-                    htmlType="submit"
-                    type="primary"
-                    size="large"
-                    loading={isWalletSubmitting}
-                    disabled={isWalletSubmitting}
-                  >
-                    {isWalletSubmitting
-                      ? "Processing..."
-                      : "Proceed to Payment"}
-                  </Button>
-                </div>
-              </form>
-            </FormProvider>
+            <div className="flex gap-4 mt-4">
+              <div className="flex-1 bg-blue-50 border border-blue-200 rounded p-4">
+                <p className="text-sm font-medium text-blue-900 mb-2">
+                  💰 Pending Amount to Pay
+                </p>
+                <p className="text-3xl font-bold text-blue-900">
+                  ₹ {Math.round(getTotalTaxAmount())}
+                </p>
+                <p className="text-xs text-blue-700 mt-2">
+                  {getTotalTaxAmount() > 0
+                    ? new ToWords({
+                        localeCode: "en-IN",
+                      }).convert(Math.round(getTotalTaxAmount()), {
+                        currency: false,
+                      })
+                    : "Zero"}
+                </p>
+              </div>
+            </div>
           </div>
         )}
       </main>

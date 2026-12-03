@@ -600,9 +600,10 @@ const DocumentWiseDetails = () => {
   }, [dvatdata?.commodity]);
 
   const canAcceptRecord = (record: GroupedDailyPurchase["records"][number]) => {
-    if (!isTinAcceptable(record.seller_tin_number.tin_number)) {
-      return false;
-    }
+    // if (!isTinAcceptable(record.seller_tin_number.tin_number)) {
+      
+    //   return false;
+    // }
 
     if (record.is_accept) {
       return false;
@@ -1327,7 +1328,7 @@ const DocumentWiseDetails = () => {
   const hasPendingAcceptableBeforeCutoff = dailyPurchase.some((group) => {
     const invoiceDate = new Date(group.invoice_date);
     const commodity = String(dvatdata?.commodity ?? "");
-    if (commodity === "WHOLESALER") {
+    if (commodity === "WHOLESALER" || commodity === "MANUFACTURER") {
       return true;
     }
     return (
@@ -1697,7 +1698,7 @@ const DocumentWiseDetails = () => {
                   </button>
                 )}
 
-              {selectedGroup.records.some((r) => r.payment_status == "DUE") && (
+              {selectedGroup.records.some((r) => r.payment_status == "DUE" && selectedGroup.records.some((r) => !r.is_accept)) && (
                 <button
                   disabled={isGroupRejectLoading}
                   onClick={() => {

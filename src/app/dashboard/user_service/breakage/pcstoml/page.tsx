@@ -1,7 +1,6 @@
 "use client";
 import GetUserDvat04 from "@/action/dvat/getuserdvat";
 import GetAllStock from "@/action/stock/getallstock";
-import { AddMaterialProvider } from "@/components/forms/addmaterial/addmaterial";
 import { CreateStockProvider } from "@/components/forms/createstock/createstock";
 import { DailyPurchaseMasterProvider } from "@/components/forms/dailypurchase/dailypurchase";
 import { Input } from "@/components/ui/input";
@@ -189,8 +188,6 @@ const CommodityMaster = () => {
 
   const [addBox, setAddBox] = useState<boolean>(false);
   const [stockBox, setStockBox] = useState<boolean>(false);
-  const [materialBox, setMaterialBox] = useState<boolean>(false);
-  // const [commid, setCommid] = useState<number>();
 
   const [quantityCount, setQuantityCount] = useState("pcs");
 
@@ -277,7 +274,9 @@ const CommodityMaster = () => {
                 return Number(row.quantity) * packSize;
               },
               cell: ({ row }: { row: { original: StockRow } }) => {
-                const packSize = Number(row.original.commodity_master.pack_size);
+                const packSize = Number(
+                  row.original.commodity_master.pack_size,
+                );
                 if (!Number.isFinite(packSize) || packSize <= 0) {
                   return "-";
                 }
@@ -731,26 +730,7 @@ const CommodityMaster = () => {
           />
         )}
       </Modal>
-      <Drawer
-        placement="right"
-        closeIcon={null}
-        onClose={() => {
-          setMaterialBox(false);
-        }}
-        open={materialBox}
-        size="large"
-      >
-        <div className="mb-3 pb-2 border-b">
-          <h2 className="text-sm font-medium text-gray-900">
-            Add Raw Material
-          </h2>
-        </div>
-        <AddMaterialProvider
-          userid={userid}
-          setAddBox={setMaterialBox}
-          init={init}
-        />
-      </Drawer>
+
       <Drawer
         placement="right"
         closeIcon={null}
@@ -844,26 +824,6 @@ const CommodityMaster = () => {
                       Download Sheet
                     </a>
                   </div>
-                )} */}
-
-                {/* Manufacturer-specific Buttons */}
-                {/* {dvatdata && (dvatdata.commodity == "MANUFACTURER" ) && (
-                  <>
-                    <Button
-                      size="small"
-                      type="primary"
-                      onClick={() => setStockBox(true)}
-                    >
-                      Add Production
-                    </Button>
-                    <Button
-                      size="small"
-                      type="primary"
-                      onClick={() => setMaterialBox(true)}
-                    >
-                      Add Raw Material
-                    </Button>
-                  </>
                 )} */}
 
                 {/* Common Buttons */}

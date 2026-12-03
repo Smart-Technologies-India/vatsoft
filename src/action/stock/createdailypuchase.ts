@@ -18,11 +18,12 @@ interface CreateDailyPurchasePayload {
   is_against_e1form?: boolean;
   is_export?: boolean;
   is_accept?: boolean;
+  payment_status?: PURCHASE_STATUS;
 }
 
 import { errorToString } from "@/utils/methods";
 import { ApiResponseType, createResponse } from "@/models/response";
-import { stock } from "@prisma/client";
+import { PURCHASE_STATUS, stock } from "@prisma/client";
 import prisma from "../../../prisma/database";
 import { customAlphabet } from "nanoid";
 
@@ -103,6 +104,7 @@ const CreateDailyPurchase = async (
           is_export: payload.is_export ?? false,
           is_accept: payload.is_accept ?? false,
           urn_number: ref_no,
+          payment_status: payload.payment_status ?? PURCHASE_STATUS.DUE,
         },
         include: {
           seller_tin_number: true,

@@ -358,6 +358,7 @@ const Dvat16ReturnPreview = () => {
       return01.dvat04.frequencyFilings,
       return01.dvat04.commodity ?? "OTHER",
     );
+    // console.log(thebalance.posivite());
 
     const r5Turnover = new R5Turnover(
       returns_entryData ?? [],
@@ -370,7 +371,33 @@ const Dvat16ReturnPreview = () => {
     const is_manufacturing = ["MANUFACTURER", "WHOLESALER"].includes(
       return01.dvat04.commodity ?? "",
     );
-    const tax_credit = is_manufacturing ? r5Turnover.get5_4() : 0;
+    
+    const year = return01.year;
+    const month = return01.month;
+
+    // Check if return month/year is more than November 2026
+    const monthOrder = [
+      "January",
+      "February",
+      "March",
+      "April",
+      "May",
+      "June",
+      "July",
+      "August",
+      "September",
+      "October",
+      "November",
+      "December",
+    ];
+    const currentMonthIndex = monthOrder.indexOf(month ?? "");
+    const novemberIndex = monthOrder.indexOf("October");
+    
+    const isAfterNovember2026 =
+      year > "2026" || (year === "2026" && currentMonthIndex > novemberIndex);
+
+    const tax_credit =
+      is_manufacturing && isAfterNovember2026 ? r5Turnover.get5_4() : 0;
 
     const pending_cash = thebalance.excess_cash_payment();
     const pending_payment = thebalance.balance_carried_forward();
@@ -429,6 +456,7 @@ const Dvat16ReturnPreview = () => {
             interestamount: submitInterest,
             totaltaxamount: submitTotal,
             tax_credit: tax_credit.toFixed(2),
+            balance_forward: thebalance.posivite().toFixed(2),
           });
 
           if (!response.status) {
@@ -447,6 +475,7 @@ const Dvat16ReturnPreview = () => {
             interestamount: "0",
             totaltaxamount: "0",
             tax_credit: "0",
+            balance_forward: "0",
           });
 
           if (!response.status) {
