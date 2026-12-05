@@ -133,7 +133,6 @@ const PostPaymentAddItemFormContent: React.FC<
   const [quantityCount, setQuantityCount] = useState<string>("pcs");
   const [isLiquore, setLiquore] = useState<boolean>(false);
   const [liquoreOIDCAmount, setLiquoreOIDCAmount] = useState<number>(0);
-  const [liquoreDealerAmount, setLiquoreDealerAmount] = useState<number>(0);
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
   const [pendingSubmitData, setPendingSubmitData] =
     useState<DailySaleFormPostPayment | null>(null);
@@ -218,7 +217,6 @@ const PostPaymentAddItemFormContent: React.FC<
 
         if (commmaster.data.product_type == "LIQUOR") {
           setLiquore(true);
-          setLiquoreDealerAmount(parseInt(commmaster.data.sale_price));
           setLiquoreOIDCAmount(parseInt(commmaster.data.oidc_price));
         }
       }
@@ -343,7 +341,6 @@ const PostPaymentAddItemFormContent: React.FC<
       setTaxableValue("0");
       setLiquore(false);
       setLiquoreOIDCAmount(0);
-      setLiquoreDealerAmount(0);
       onClose();
       await onSuccess();
       window.location.reload();
@@ -388,6 +385,7 @@ const PostPaymentAddItemFormContent: React.FC<
 
     setIsDeleting(true);
     try {
+
       const response = await DeleteAddedItemAfterAccept({
         dailySaleId: itemToDelete,
         invoiceNumber: selectedGroup.invoice_number,

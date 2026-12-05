@@ -6,6 +6,38 @@ import prisma from "../prisma/database.js";
 import { validateIntentCallbackSecurity } from "./payment-validation.js";
 import axios from "axios";
 
+const getMonthNumber = (monthName) => {
+  const months = {
+    January: 0,
+    February: 1,
+    March: 2,
+    April: 3,
+    May: 4,
+    June: 5,
+    July: 6,
+    August: 7,
+    September: 8,
+    October: 9,
+    November: 10,
+    December: 11,
+  };
+  return months[monthName] ?? -1;
+};
+
+const isReturnBeforeNov2026 = (monthName, year) => {
+  if (!monthName || !year) return false;
+  
+  const monthNum = getMonthNumber(monthName);
+  if (monthNum === -1) return false;
+  
+  const yearNum = parseInt(year || "0", 10);
+  if (yearNum < 2026) return true;
+  if (yearNum > 2026) return false;
+  
+  // For 2026, check if month is before November (month 10)
+  return monthNum < 10; // October (9) and earlier
+};
+
 const sendReturnFiledSmsByIds = async ({ dvatId, returnId }) => {
   const parsedDvatId = parseInt(dvatId?.toString() || "0", 10);
   const parsedReturnId = parseInt(returnId?.toString() || "0", 10);
@@ -1487,6 +1519,27 @@ export const postRes = (request, response) => {
 
               if (topupAmount > 0) {
                 try {
+                  // Check if return is before November 1, 2026
+                  const returnMonth = challan.returns_01?.month;
+                  const returnYear = challan.returns_01?.year;
+                  
+                  if (isReturnBeforeNov2026(returnMonth, returnYear)) {
+                    console.log(
+                      `Skipping wallet update and history entry for return before Nov 1, 2026: ${returnMonth} ${returnYear}. Updating challan reason to MONTHLYPAYMENT.`,
+                    );
+                    
+                    // Update challan with reason MONTHLYPAYMENT for pre-Nov 1, 2026 returns
+                    await prisma.challan.update({
+                      where: { id: challan.id },
+                      data: {
+                        reason: "MONTHLYPAYMENT",
+                        updatedById: challan.createdById,
+                      },
+                    });
+                    
+                    return; // Skip wallet update and history creation
+                  }
+
                   // Get current wallet amount
                   const dvatRecord = await prisma.dvat04.findUnique({
                     where: { id: challanDvatId },

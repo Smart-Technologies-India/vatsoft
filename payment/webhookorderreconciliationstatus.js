@@ -5,6 +5,36 @@ import prisma from "../prisma/database.js";
 import { isAmountMatched } from "./payment-validation.js";
 import axios from "axios";
 
+const getMonthNumber = (monthName) => {
+  if (!monthName) return -1;
+  const months = {
+    january: 0,
+    february: 1,
+    march: 2,
+    april: 3,
+    may: 4,
+    june: 5,
+    july: 6,
+    august: 7,
+    september: 8,
+    october: 9,
+    november: 10,
+    december: 11,
+  };
+  return months[monthName.toString().toLowerCase()] ?? -1;
+};
+
+const isReturnBeforeNov2026 = (monthName, year) => {
+  if (!monthName || !year) return false;
+  const monthNum = getMonthNumber(monthName);
+  const yearNum = parseInt(year, 10);
+
+  if (monthNum === -1 || isNaN(yearNum)) return false;
+  if (yearNum < 2026) return true;
+  if (yearNum > 2026) return false;
+  return monthNum < 10;
+};
+
 const normalizeOrderStatus = (status) =>
   (status || "").toString().trim().toLowerCase().replace(/\s+/g, " ");
 
@@ -750,58 +780,80 @@ export const webhookOrderReconciliationStatus = async (request, response) => {
 
           if (topupAmount > 0) {
             try {
-              // Check if wallet entry already exists (may have been created via ccavresponse)
-              const existingEntry =
-                await prisma.liquor_wallet_history.findFirst({
-                  where: {
-                    dvatId: challan.dvatid,
-                    invoice_number: `LIQUOR_TOPUP_${challan.cpin}`,
-                    status: "ACTIVE",
+              // Check if return is before Nov 1, 2026
+              const returnMonth = challan?.returns_01?.month;
+              const returnYear = challan?.returns_01?.year;
+              const isBeforeNov2026 = isReturnBeforeNov2026(
+                returnMonth,
+                returnYear,
+              );
+
+              if (isBeforeNov2026) {
+                // Skip wallet update for pre-Nov 1, 2026 returns
+                // Update challan with MONTHLYPAYMENT reason
+                await prisma.challan.update({
+                  where: { id: challan.id },
+                  data: {
+                    reason: "MONTHLYPAYMENT",
+                    updatedById: challan.createdById,
                   },
                 });
-
-              if (!existingEntry) {
-                // Get current wallet amount
-                const dvatRecord = await prisma.dvat04.findUnique({
-                  where: { id: challan.dvatid },
-                  select: { wallet: true },
-                });
-
-                if (dvatRecord) {
-                  const oldWallet = Number.parseFloat(dvatRecord.wallet || "0");
-                  const newWallet = oldWallet + topupAmount;
-
-                  // Update wallet in dvat04
-                  await prisma.dvat04.update({
-                    where: { id: challan.dvatid },
-                    data: {
-                      wallet: newWallet.toFixed(2),
-                      updatedById: challan.createdById,
-                    },
-                  });
-
-                  // Create liquor wallet history entry
-                  await prisma.liquor_wallet_history.create({
-                    data: {
+              } else {
+                // Check if wallet entry already exists (may have been created via ccavresponse)
+                const existingEntry =
+                  await prisma.liquor_wallet_history.findFirst({
+                    where: {
                       dvatId: challan.dvatid,
-                      sellerId: 1, // Using 1 as placeholder for wallet top-up
-                      type: "CREDIT",
-                      status: "ACTIVE",
-                      old_wallet: oldWallet.toFixed(2),
-                      new_wallet: newWallet.toFixed(2),
                       invoice_number: `LIQUOR_TOPUP_${challan.cpin}`,
-                      amount: topupAmount.toFixed(2),
+                      status: "ACTIVE",
                     },
                   });
 
+                if (!existingEntry) {
+                  // Get current wallet amount
+                  const dvatRecord = await prisma.dvat04.findUnique({
+                    where: { id: challan.dvatid },
+                    select: { wallet: true },
+                  });
+
+                  if (dvatRecord) {
+                    const oldWallet = Number.parseFloat(
+                      dvatRecord.wallet || "0",
+                    );
+                    const newWallet = oldWallet + topupAmount;
+
+                    // Update wallet in dvat04
+                    await prisma.dvat04.update({
+                      where: { id: challan.dvatid },
+                      data: {
+                        wallet: newWallet.toFixed(2),
+                        updatedById: challan.createdById,
+                      },
+                    });
+
+                    // Create liquor wallet history entry
+                    await prisma.liquor_wallet_history.create({
+                      data: {
+                        dvatId: challan.dvatid,
+                        sellerId: 1, // Using 1 as placeholder for wallet top-up
+                        type: "CREDIT",
+                        status: "ACTIVE",
+                        old_wallet: oldWallet.toFixed(2),
+                        new_wallet: newWallet.toFixed(2),
+                        invoice_number: `LIQUOR_TOPUP_${challan.cpin}`,
+                        amount: topupAmount.toFixed(2),
+                      },
+                    });
+
+                    console.log(
+                      `Liquor wallet top-up processed via webhook for challan ${challan.cpin}`,
+                    );
+                  }
+                } else {
                   console.log(
-                    `Liquor wallet top-up processed via webhook for challan ${challan.cpin}`,
+                    `Liquor wallet top-up for challan ${challan.cpin} already processed via ccavresponse.js`,
                   );
                 }
-              } else {
-                console.log(
-                  `Liquor wallet top-up for challan ${challan.cpin} already processed via ccavresponse.js`,
-                );
               }
             } catch (walletError) {
               console.log(

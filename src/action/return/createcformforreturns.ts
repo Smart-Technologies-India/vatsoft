@@ -30,9 +30,6 @@ const CreateCFormForReturns = async (): Promise<
       } as any;
     }
 
-    // Get all returns_entry that belong to DVAT_30_A (C-Form applicable) entries
-    // but don't have a corresponding cform_returns record
-    // Include all months as they are grouped by quarters
     const returnsWithoutCForm = await prisma.returns_entry.findMany({
       where: {
         deletedAt: null,
@@ -208,7 +205,6 @@ const CreateCFormForReturns = async (): Promise<
         cformId = existingCForm.id;
         result.skipped += entries.length;
       } else {
-
         // Create new C-Form for the quarter
 
         const now = new Date();
@@ -274,27 +270,27 @@ const CreateCFormForReturns = async (): Promise<
           },
         });
 
-        const existingCFormReturns = await prisma.cform_returns.findMany({
-          where: {
-            cformId,
-            returns_entryId: entry.id,
-          },
-        });
+        // const existingCFormReturns = await prisma.cform_returns.findMany({
+        //   where: {
+        //     cformId,
+        //     returns_entryId: entry.id,
+        //   },
+        // });
 
-        const totalamount = existingCFormReturns.reduce(
-          (sum, cformReturn) =>
-            sum + parseFloat(entry.total_invoice_number || "0"),
-          0,
-        );
+        // const totalamount = existingCFormReturns.reduce(
+        //   (sum, cformReturn) =>
+        //     sum + parseFloat(entry.total_invoice_number || "0"),
+        //   0,
+        // );
 
-        await prisma.cform.update({
-          where: {
-            id: cformId,
-          },
-          data: {
-            amount: totalamount.toFixed(2),
-          },
-        });
+        // await prisma.cform.update({
+        //   where: {
+        //     id: cformId,
+        //   },
+        //   data: {
+        //     amount: totalamount.toFixed(2),
+        //   },
+        // });
       }
     }
 

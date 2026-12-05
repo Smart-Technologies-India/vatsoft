@@ -358,7 +358,6 @@ const Dvat16ReturnPreview = () => {
       return01.dvat04.frequencyFilings,
       return01.dvat04.commodity ?? "OTHER",
     );
-    // console.log(thebalance.posivite());
 
     const r5Turnover = new R5Turnover(
       returns_entryData ?? [],

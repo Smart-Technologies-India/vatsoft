@@ -53,7 +53,22 @@ const DeleteAddedItemAfterAccept = async (
         throw new Error("DVAT04 record not found");
       }
 
-      const oldWallet = parseFloat(dvat04.wallet || "0");
+      // DO THIS:
+      const lastWalletHistory = await prisma.liquor_wallet_history.findFirst({
+        where: {
+          dvatId: payload.dvatId,
+          status: "ACTIVE",
+          deletedAt: null,
+        },
+        orderBy: {
+          id: "desc", // or createdAt if available
+        },
+      });
+
+      const oldWallet = lastWalletHistory
+        ? parseFloat(lastWalletHistory.new_wallet)
+        : parseFloat(dvat04.wallet || "0");
+        
       const refundAmount = parseFloat(saleItem.vatamount.toString());
       const newWallet = oldWallet + refundAmount;
 
@@ -90,7 +105,7 @@ const DeleteAddedItemAfterAccept = async (
           deletedAt: null,
         },
         data: {
-          invoice_number: `${payload.invoiceNumber}-EDITED`
+          invoice_number: `${payload.invoiceNumber}-EDITED`,
         },
       });
 

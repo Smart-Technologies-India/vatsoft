@@ -653,7 +653,6 @@ export class S2adjustment extends CreditDebit {
         return this.get5_1().decrease + this.get5_2().decrease;
       }
       if (this.frequencyFilings === "QUARTERLY") {
-        console.log("Quarterly adjustments being calculated");
         return this.getQuarterlyAdjustments();
       }
     }

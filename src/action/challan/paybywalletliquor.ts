@@ -91,6 +91,9 @@ export const PayByWalletLiquor = async (input: {
 
     // Create or skip wallet history entry based on existing data
     if (!existingWalletHistory) {
+
+
+      
       await prisma.liquor_wallet_history.create({
         data: {
           dvatId: dvatId,

@@ -250,7 +250,7 @@ const TurnOver = (props: TurnOverProps) => {
           </td>
 
           <td className="border border-black px-2 leading-4 text-[0.6rem]">
-            {r4Turnover.get4_8()}
+            {r4Turnover.get4_8().toFixed(2)}
           </td>
         </tr>
         <tr className="w-full">

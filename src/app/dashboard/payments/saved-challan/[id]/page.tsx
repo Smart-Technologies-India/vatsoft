@@ -39,10 +39,6 @@ const ChallanData = () => {
   );
   const [userid, setUserid] = useState<number>(0);
 
-  // const current_user_id: number = parseInt(
-  //   searchParams.get("userid") || getCookie("id") || "0",
-  //   10
-  // );
   const [isLoading, setLoading] = useState<boolean>(true);
   const [isUserRole, setIsUserRole] = useState<boolean>(false);
 
