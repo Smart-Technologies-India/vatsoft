@@ -98,7 +98,8 @@ const BulkDailySale = async (
             if (entry.dvatid !== currentDvatId) {
               failedEntries.push({
                 invoice_number: entry.invoice_number,
-                error: "Unauthorized: This DVAT ID does not belong to your account.",
+                error:
+                  "Unauthorized: This DVAT ID does not belong to your account.",
                 commodity_id: entry.commodityid,
                 invoice_date: entry.invoice_date,
                 quantity: entry.quantity,
@@ -113,7 +114,8 @@ const BulkDailySale = async (
             if (invoiceDate < april2026Start) {
               failedEntries.push({
                 invoice_number: entry.invoice_number,
-                error: "The return upto March 2026 has to be filed on old portal.",
+                error:
+                  "The return upto March 2026 has to be filed on old portal.",
                 commodity_id: entry.commodityid,
                 invoice_date: entry.invoice_date,
                 quantity: entry.quantity,
@@ -134,7 +136,10 @@ const BulkDailySale = async (
                 year: invoiceYear,
                 month: invoiceMonthName,
                 filing_status: true,
-                OR: [{ return_status: "FILED" }, { return_status: "LATEFILED" }],
+                OR: [
+                  { return_status: "FILED" },
+                  { return_status: "LATEFILED" },
+                ],
               },
             });
 
@@ -279,6 +284,16 @@ const BulkDailySale = async (
               continue;
             }
 
+            const ispaid = ["RESTAURANT", "LIQUOR", "FUEL"].includes(
+              seller_dvat.commodity ?? "",
+            )
+              ? true
+              : entry.invoice_date < new Date("2026-11-01");
+
+            const is_accept = ["RESTAURANT", "LIQUOR", "FUEL"].includes(
+              seller_dvat.commodity ?? "",
+            );
+
             // Create daily sale record
             const daily_sale_response = await tx.daily_sale.create({
               data: {
@@ -305,13 +320,15 @@ const BulkDailySale = async (
                 is_local:
                   purchaser_response.tin_number.startsWith("25") ||
                   purchaser_response.tin_number.startsWith("26"),
-                is_accept: [1, 2, 821].includes(purchaser_response.id)
+                is_accept: is_accept
                   ? true
-                  : !(
-                      purchaser_response.tin_number.startsWith("25") ||
-                      purchaser_response.tin_number.startsWith("26")
-                    ),
-                is_paid: entry.invoice_date < new Date("2026-11-01"),
+                  : [1, 2, 821].includes(purchaser_response.id)
+                    ? true
+                    : !(
+                        purchaser_response.tin_number.startsWith("25") ||
+                        purchaser_response.tin_number.startsWith("26")
+                      ),
+                is_paid: ispaid,
                 batch_name: entry.batch_name ?? undefined,
               },
               include: {
@@ -412,9 +429,10 @@ const BulkDailySale = async (
                       seller_dvat.tinNumber.startsWith("25") ||
                       seller_dvat.tinNumber.startsWith("26"),
                     urn_number: ref_no,
-                    payment_status: entry.invoice_date < new Date("2026-11-01")
-                      ? "PAID"
-                      : "DUE",
+                    payment_status:
+                      entry.invoice_date < new Date("2026-11-01")
+                        ? "PAID"
+                        : "DUE",
                   },
                 });
               }

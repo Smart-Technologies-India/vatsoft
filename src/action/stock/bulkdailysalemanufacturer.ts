@@ -99,7 +99,8 @@ const BulkDailySaleManufacturer = async (
             if (entry.dvatid !== currentDvatId) {
               failedEntries.push({
                 invoice_number: entry.invoice_number,
-                error: "Unauthorized: This DVAT ID does not belong to your account.",
+                error:
+                  "Unauthorized: This DVAT ID does not belong to your account.",
                 commodity_id: entry.commodityid,
                 invoice_date: entry.invoice_date,
                 quantity: entry.quantity,
@@ -149,7 +150,10 @@ const BulkDailySaleManufacturer = async (
                 year: invoiceYear,
                 month: invoiceMonthName,
                 filing_status: true,
-                OR: [{ return_status: "FILED" }, { return_status: "LATEFILED" }],
+                OR: [
+                  { return_status: "FILED" },
+                  { return_status: "LATEFILED" },
+                ],
               },
             });
 
@@ -191,7 +195,9 @@ const BulkDailySaleManufacturer = async (
                 quantity: entry.quantity,
                 invoice_date: entry.invoice_date,
                 commodity_masterId: entry.commodityid,
-                ...(entry.batch_name !== null && { batch_name: entry.batch_name }),
+                ...(entry.batch_name !== null && {
+                  batch_name: entry.batch_name,
+                }),
               },
             });
 
@@ -279,7 +285,15 @@ const BulkDailySaleManufacturer = async (
             }
 
             const ref_no: string = nanoid();
-            const ispaid = entry.invoice_date < new Date("2026-11-01");
+            const ispaid = ["RESTAURANT", "LIQUOR", "FUEL"].includes(
+              seller_dvat.commodity ?? "",
+            )
+              ? true
+              : entry.invoice_date < new Date("2026-11-01");
+
+            const is_accept = ["RESTAURANT", "LIQUOR", "FUEL"].includes(
+              seller_dvat.commodity ?? "",
+            );
 
             // Create daily sale
             const daily_sale_response = await tx.daily_sale.create({
@@ -308,10 +322,12 @@ const BulkDailySaleManufacturer = async (
                 is_local:
                   purchaser_response.tin_number.startsWith("25") ||
                   purchaser_response.tin_number.startsWith("26"),
-                is_accept: !(
-                  purchaser_response.tin_number.startsWith("25") ||
-                  purchaser_response.tin_number.startsWith("26")
-                ),
+                is_accept: is_accept
+                  ? true
+                  : !(
+                      purchaser_response.tin_number.startsWith("25") ||
+                      purchaser_response.tin_number.startsWith("26")
+                    ),
                 is_paid: ispaid,
               },
               include: {

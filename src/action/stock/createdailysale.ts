@@ -150,7 +150,15 @@ const CreateDailySale = async (
         throw new Error("Seller Dvat TIN number is not set.");
       }
 
-      const ispaid = payload.invoice_date < new Date("2026-11-01");
+      const ispaid = ["RESTAURANT", "LIQUOR", "FUEL"].includes(
+        seller_dvat.commodity ?? "",
+      )
+        ? true
+        : payload.invoice_date < new Date("2026-11-01");
+
+      const is_accept = ["RESTAURANT", "LIQUOR", "FUEL"].includes(
+        seller_dvat.commodity ?? "",
+      );
 
       const daily_sale_response = await prisma.daily_sale.create({
         data: {
@@ -178,12 +186,14 @@ const CreateDailySale = async (
           is_local:
             purchaser_response.tin_number.startsWith("25") ||
             purchaser_response.tin_number.startsWith("26"),
-          is_accept: [1, 2, 821].includes(purchaser_response.id)
+          is_accept: is_accept
             ? true
-            : !(
-                purchaser_response.tin_number.startsWith("25") ||
-                purchaser_response.tin_number.startsWith("26")
-              ),
+            : [1, 2, 821].includes(purchaser_response.id)
+              ? true
+              : !(
+                  purchaser_response.tin_number.startsWith("25") ||
+                  purchaser_response.tin_number.startsWith("26")
+                ),
           is_paid: ispaid,
         },
         include: {

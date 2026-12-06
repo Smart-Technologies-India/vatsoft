@@ -234,14 +234,40 @@ const TrackAppliation = () => {
       if (!current.is_quarterly) {
         acc.push(current);
       } else {
-        // For QUARTERLY, check if we already have this DVAT + QUARTER combination
-        const dvat04AndQuarterExists = acc.some(
+        // For QUARTERLY, find if we already have this DVAT + QUARTER combination
+        const existingIndex = acc.findIndex(
           (item) =>
             item.dvat04Id === current.dvat04Id && item.quarter === current.quarter,
         );
-        // If not, add it (this will be the first/latest quarterly return for this DVAT + QUARTER combination)
-        if (!dvat04AndQuarterExists) {
+
+        if (existingIndex === -1) {
+          // Not found, add it
           acc.push(current);
+        } else {
+          // Found existing, compare months and keep the later month
+          const monthOrder: Record<string, number> = {
+            January: 1,
+            February: 2,
+            March: 3,
+            April: 4,
+            May: 5,
+            June: 6,
+            July: 7,
+            August: 8,
+            September: 9,
+            October: 10,
+            November: 11,
+            December: 12,
+          };
+
+          const existingMonthIndex = monthOrder[acc[existingIndex].month ?? ""] ?? 0;
+          const currentMonthIndex = monthOrder[current.month ?? ""] ?? 0;
+
+          // If current month is later (higher index) or same year/month but replace with current
+          if (currentMonthIndex > existingMonthIndex || 
+              (currentMonthIndex === existingMonthIndex && current.year === acc[existingIndex].year)) {
+            acc[existingIndex] = current;
+          }
         }
       }
       return acc;
@@ -362,6 +388,7 @@ const TrackAppliation = () => {
     });
     if (search_response.status && search_response.data.result) {
       setPaymentData(search_response.data.result);
+
       setPaginatin({
         skip: search_response.data.skip,
         take: search_response.data.take,

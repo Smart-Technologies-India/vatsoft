@@ -157,14 +157,14 @@ const AdminDvat16ReturnPreview = () => {
             ? getQuarterMonths(effectiveQuarter)
             : [];
 
-          // Fetch all quarterly returns by ID using quarterly months
+          // Fetch all quarterly returns for each month in the quarter
           const quarterResponses = await Promise.all(
             quarterMonths.map(async (quarterMonth) => {
-              // We need to find the return for this month by querying the same DVAT ID
-              // Since we're on admin side, we can fetch directly by month and year
               try {
-                const response = await GetReturnByIdWithQuarterly({
-                  returnId: selectedReturn.id, // We use the same return as base
+                const response = await GetReturnByDvatAndMonth({
+                  dvat04Id: selectedReturn.dvat04Id,
+                  month: quarterMonth,
+                  year: selectedReturn.year,
                 });
                 return response;
               } catch {
@@ -173,12 +173,33 @@ const AdminDvat16ReturnPreview = () => {
             }),
           );
 
-          // For now, use the current return as the primary
-          allQuarterlyReturns = [selectedReturn];
-          mergedEntries = [...returnResponse.data.returns_entry];
+          // Reset and rebuild with all quarter months' entries in order
+          allQuarterlyReturns = [];
+          mergedEntries = [];
+
+          quarterResponses.forEach((quarterResponse: any) => {
+            if (quarterResponse?.status && quarterResponse?.data) {
+              if (quarterResponse.data.returns_01.month === selectedReturn.month) {
+                // Current selected month goes first
+                mergedEntries = [
+                  ...quarterResponse.data.returns_entry,
+                  ...mergedEntries,
+                ];
+              } else {
+                // Other quarter months appended
+                mergedEntries.push(...quarterResponse.data.returns_entry);
+              }
+              allQuarterlyReturns.push(quarterResponse.data.returns_01);
+            }
+          });
+
+          // If no quarterly returns were found, fallback to selected return
+          if (allQuarterlyReturns.length === 0) {
+            allQuarterlyReturns = [selectedReturn];
+            mergedEntries = [...returnResponse.data.returns_entry];
+          }
         }
         setReturn01(selectedReturn);
-        // setQuarterlyReturns(allQuarterlyReturns);
         serReturns_entryData(mergedEntries);
 
         // Get last month due and cash

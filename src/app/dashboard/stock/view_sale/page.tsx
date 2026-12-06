@@ -1006,7 +1006,48 @@ const DocumentWiseDetails = () => {
           setIsGroupModalOpen(false);
           setSelectedGroup(null);
         }}
-        footer={null}
+        footer={
+          selectedGroup && (
+            <div className="flex justify-between items-center">
+              <div>
+                {dvatdata &&
+                  ["RESTAURANT", "LIQUOR", "FUEL"].includes(
+                    dvatdata.commodity ?? "",
+                  ) &&
+                  selectedGroup.records.some((record) => !record.is_accept) &&
+                  selectedGroup.records.some((record) => record.is_paid) && (
+                    <Button
+                      type="primary"
+                      danger
+                      onClick={() => {
+                        if (selectedGroup) {
+                          handleAcceptGroupRecords(selectedGroup);
+                        }
+                      }}
+                      loading={isSingleAcceptLoading}
+                      disabled={
+                        isSingleAcceptLoading ||
+                        !selectedGroup.records.some(
+                          (record) => !record.is_accept,
+                        ) ||
+                        !selectedGroup.records.some((record) => record.is_paid)
+                      }
+                    >
+                      Accept All
+                    </Button>
+                  )}
+              </div>
+              <Button
+                onClick={() => {
+                  setIsGroupModalOpen(false);
+                  setSelectedGroup(null);
+                }}
+              >
+                Close
+              </Button>
+            </div>
+          )
+        }
         width={1200}
       >
         {selectedGroup && (
