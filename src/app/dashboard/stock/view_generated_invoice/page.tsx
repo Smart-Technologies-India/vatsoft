@@ -58,7 +58,12 @@ const formatDateInputValue = (date: Date): string => {
   return `${year}-${month}-${day}`;
 };
 
-type SortField = "invoice_number" | "invoice_date" | "trade_name" | "tin_number" | "invoice_value";
+type SortField =
+  | "invoice_number"
+  | "invoice_date"
+  | "trade_name"
+  | "tin_number"
+  | "invoice_value";
 type SortOrder = "asc" | "desc" | null;
 
 const SortIcon = ({
@@ -107,9 +112,7 @@ const GeneratedInvoicePage = () => {
     useState<DailySaleSummary>(DEFAULT_SALE_SUMMARY);
 
   const isFilterApplied = useMemo(
-    () =>
-      searchTerm.trim() !== "" ||
-      selectedPeriod !== "",
+    () => searchTerm.trim() !== "" || selectedPeriod !== "",
     [searchTerm, selectedPeriod],
   );
 
@@ -155,12 +158,12 @@ const GeneratedInvoicePage = () => {
   const formatAmount = (value: number | string | null | undefined): string => {
     const numericValue = typeof value === "number" ? value : Number(value ?? 0);
     if (!Number.isFinite(numericValue)) return "₹0.00";
-    
+
     const formatted = numericValue.toFixed(2);
     const parts = formatted.split(".");
     const integerPart = parts[0];
     const decimalPart = parts[1];
-    
+
     // Format integer part in Indian format (e.g., 1,22,23,340)
     const lastThree = integerPart.substring(integerPart.length - 3);
     const otherNumbers = integerPart.substring(0, integerPart.length - 3);
@@ -168,14 +171,15 @@ const GeneratedInvoicePage = () => {
       otherNumbers === ""
         ? lastThree
         : otherNumbers.replace(/\B(?=(\d{2})+(?!\d))/g, ",") + "," + lastThree;
-    
+
     return `₹${indianFormat}.${decimalPart}`;
   };
 
   const handleSort = (field: SortField) => {
     if (sortField === field) {
       // Toggle sort order
-      const newOrder = sortOrder === "asc" ? "desc" : sortOrder === "desc" ? null : "asc";
+      const newOrder =
+        sortOrder === "asc" ? "desc" : sortOrder === "desc" ? null : "asc";
       setSortOrder(newOrder);
       if (newOrder === null) {
         setSortField("invoice_date");
@@ -188,7 +192,6 @@ const GeneratedInvoicePage = () => {
   };
 
   const init = useCallback(
-    // eslint-disable-next-line react-hooks/preserve-manual-memoization
     async (startDate?: string, endDate?: string) => {
       if (!dvatdata?.id) return;
 
@@ -204,17 +207,12 @@ const GeneratedInvoicePage = () => {
         endDate: endDate || dateFilter.endDate,
       });
 
-      if (
-        generatedResponse.status &&
-        generatedResponse.data.result
-      ) {
+      if (generatedResponse.status && generatedResponse.data.result) {
         // Calculate summary from all fetched data
         const summary = generatedResponse.data.summary as
           | DailySaleFilteredSummary
           | undefined;
-        setOverallSaleSummary(
-          summary?.overallSummary ?? DEFAULT_SALE_SUMMARY,
-        );
+        setOverallSaleSummary(summary?.overallSummary ?? DEFAULT_SALE_SUMMARY);
         setFilteredSaleSummary(
           summary?.filteredSummary ?? DEFAULT_SALE_SUMMARY,
         );
@@ -241,7 +239,15 @@ const GeneratedInvoicePage = () => {
         }
       }
     },
-    [dvatdata?.id, pagination.take, searchTerm, sortField, sortOrder, dateFilter.startDate, dateFilter.endDate],
+    [
+      dvatdata?.id,
+      pagination.take,
+      searchTerm,
+      sortField,
+      sortOrder,
+      dateFilter.startDate,
+      dateFilter.endDate,
+    ],
   );
 
   // Phase 1: Load essential data (auth, DVAT) and calculate initial dates
@@ -255,7 +261,7 @@ const GeneratedInvoicePage = () => {
           return router.push("/");
         }
         setUserid(authResponse.data);
-        
+
         const userresponse = await GetUser({ id: authResponse.data });
         if (userresponse.status) {
           // User data retrieved
@@ -281,14 +287,7 @@ const GeneratedInvoicePage = () => {
     }, 600);
 
     return () => clearTimeout(timer);
-  }, [
-    dvatdata?.id,
-    pagination.take,
-    searchTerm,
-    sortField,
-    sortOrder,
-    init,
-  ]);
+  }, [dvatdata?.id, pagination.take, searchTerm, sortField, sortOrder, init]);
 
   useEffect(() => {
     if (!selectedPeriod) {
@@ -311,12 +310,12 @@ const GeneratedInvoicePage = () => {
 
     const newStartDate = formatDateInputValue(startDate);
     const newEndDate = formatDateInputValue(endDate);
-    
+
     setDateFilter({
       startDate: newStartDate,
       endDate: newEndDate,
     });
-    
+
     // Fetch data immediately with new dates
     if (dvatdata?.id) {
       const timer = setTimeout(() => {
@@ -348,7 +347,11 @@ const GeneratedInvoicePage = () => {
         endDate: dateFilter.endDate,
       });
 
-      if (!response.status || !response.data.result || response.data.result.length === 0) {
+      if (
+        !response.status ||
+        !response.data.result ||
+        response.data.result.length === 0
+      ) {
         toast.warning("No data to download.");
         setIsDownloading(false);
         return;
@@ -357,22 +360,24 @@ const GeneratedInvoicePage = () => {
       // Flatten all records from all invoices
       let srNo = 1;
       const data: any[] = [];
-      
+
       response.data.result.forEach((group) => {
         group.records.forEach((record) => {
           data.push({
             "Sr. No.": srNo++,
             "Invoice No.": group.invoice_number,
             "Invoice Date": formateDate(group.invoice_date),
-            "Seller": group.seller_tin_number.name_of_dealer,
-            "TIN": group.seller_tin_number.tin_number,
+            Seller: group.seller_tin_number.name_of_dealer,
+            TIN: group.seller_tin_number.tin_number,
             "Product Name": record.commodity_master.product_name,
             "Item ID": record.commodity_master.id,
-            "Quantity": record.quantity,
+            Quantity: record.quantity,
             "Taxable Value": Number(record.amount).toFixed(2),
             "Tax %": record.tax_percent,
             "VAT Amount": Number(record.vatamount).toFixed(2),
-            "Invoice Value": (Number(record.amount) + Number(record.vatamount)).toFixed(2),
+            "Invoice Value": (
+              Number(record.amount) + Number(record.vatamount)
+            ).toFixed(2),
           });
         });
       });
@@ -380,7 +385,7 @@ const GeneratedInvoicePage = () => {
       const worksheet = XLSX.utils.json_to_sheet(data);
       const workbook = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(workbook, worksheet, "Invoice Items");
-      
+
       // Set column widths
       const colWidths = [
         { wch: 8 },
@@ -400,7 +405,9 @@ const GeneratedInvoicePage = () => {
 
       const fileName = `Invoice_Items_${(ServerTime().data as Date).toISOString().split("T")[0]}.xlsx`;
       XLSX.writeFile(workbook, fileName);
-      toast.success(`Excel file downloaded successfully! (${data.length} items)`);
+      toast.success(
+        `Excel file downloaded successfully! (${data.length} items)`,
+      );
     } catch (error) {
       console.error("Download error:", error);
       toast.error("Failed to download Excel file.");
@@ -549,7 +556,7 @@ const GeneratedInvoicePage = () => {
                         {record.amount
                           ? formatAmount(
                               parseFloat(record.amount) +
-                              parseFloat(record.vatamount)
+                                parseFloat(record.vatamount),
                             )
                           : "₹0.00"}
                       </TableCell>
@@ -593,7 +600,8 @@ const GeneratedInvoicePage = () => {
                   Generated Invoices
                 </h1>
                 <p className="text-xs text-gray-500 mt-1">
-                  View all invoices that have been finalized and converted for DVAT filing
+                  View all invoices that have been finalized and converted for
+                  DVAT filing
                 </p>
               </div>
               <div className="grow"></div>
@@ -685,11 +693,11 @@ const GeneratedInvoicePage = () => {
                       const startDate = new Date(2026, 3, 1); // April 2026
                       const date = new Date(startDate);
                       date.setMonth(startDate.getMonth() + i);
-                      
+
                       const today = ServerTime().data as Date;
                       // Stop if we exceed current month
                       if (date > today) return null;
-                      
+
                       const value = formatMonthInputValue(date);
                       const label = date.toLocaleDateString("en-US", {
                         year: "numeric",
@@ -774,7 +782,11 @@ const GeneratedInvoicePage = () => {
                     >
                       <div className="flex items-center justify-center gap-1">
                         <span>Invoice No.</span>
-                        <SortIcon field="invoice_number" sortField={sortField} sortOrder={sortOrder} />
+                        <SortIcon
+                          field="invoice_number"
+                          sortField={sortField}
+                          sortOrder={sortOrder}
+                        />
                       </div>
                     </TableHead>
                     <TableHead
@@ -783,7 +795,11 @@ const GeneratedInvoicePage = () => {
                     >
                       <div className="flex items-center justify-center gap-1">
                         <span>Invoice Date</span>
-                        <SortIcon field="invoice_date" sortField={sortField} sortOrder={sortOrder} />
+                        <SortIcon
+                          field="invoice_date"
+                          sortField={sortField}
+                          sortOrder={sortOrder}
+                        />
                       </div>
                     </TableHead>
                     <TableHead
@@ -792,7 +808,11 @@ const GeneratedInvoicePage = () => {
                     >
                       <div className="flex items-center justify-center gap-1">
                         <span>Seller</span>
-                        <SortIcon field="trade_name" sortField={sortField} sortOrder={sortOrder} />
+                        <SortIcon
+                          field="trade_name"
+                          sortField={sortField}
+                          sortOrder={sortOrder}
+                        />
                       </div>
                     </TableHead>
                     <TableHead
@@ -801,7 +821,11 @@ const GeneratedInvoicePage = () => {
                     >
                       <div className="flex items-center justify-center gap-1">
                         <span>TIN</span>
-                        <SortIcon field="tin_number" sortField={sortField} sortOrder={sortOrder} />
+                        <SortIcon
+                          field="tin_number"
+                          sortField={sortField}
+                          sortOrder={sortOrder}
+                        />
                       </div>
                     </TableHead>
                     <TableHead className="border text-center text-xs font-semibold px-2 py-2">
@@ -819,7 +843,11 @@ const GeneratedInvoicePage = () => {
                     >
                       <div className="flex items-center justify-center gap-1">
                         <span>Total Invoice Value</span>
-                        <SortIcon field="invoice_value" sortField={sortField} sortOrder={sortOrder} />
+                        <SortIcon
+                          field="invoice_value"
+                          sortField={sortField}
+                          sortOrder={sortOrder}
+                        />
                       </div>
                     </TableHead>
                     <TableHead className="border text-center text-xs font-semibold px-2 py-2">
@@ -889,8 +917,11 @@ const GeneratedInvoicePage = () => {
               <div className="mt-3 space-y-3">
                 <div className="text-xs text-gray-600">
                   Showing {pagination.skip + 1} to{" "}
-                  {Math.min(pagination.skip + pagination.take, pagination.total)} of{" "}
-                  {pagination.total} records
+                  {Math.min(
+                    pagination.skip + pagination.take,
+                    pagination.total,
+                  )}{" "}
+                  of {pagination.total} records
                 </div>
                 <div className="flex justify-end">
                   <Pagination

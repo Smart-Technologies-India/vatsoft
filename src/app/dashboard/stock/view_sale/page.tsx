@@ -1,15 +1,11 @@
 "use client";
-import ConvertDvat31 from "@/action/stock/convertdvat31";
-import GetDvat31Progress from "@/action/stock/getdvat31progress";
 import AcceptSaleWithoutDvat from "@/action/stock/acceptsalewithoutdvat";
 import AcceptSaleForPendingProcess from "@/action/stock/acceptsaleforpendingprocess";
 import AutoAcceptSaleByDays from "@/action/stock/autoacceptsalebydays";
-import BulkDeleteSale from "@/action/stock/bulkdeletesale";
 import DeleteSaleItem from "@/action/stock/deletesaleitem";
 import UpdateInvoiceNumber from "@/action/stock/updateinvoicenumber";
-import GetSaleDeleteImpact from "@/action/stock/getsaledeleteimpact";
 import { PayByWalletLiquor } from "@/action/challan/paybywalletliquor";
-import GetUserDailySale, {
+import {
   DailySaleSummary,
   GroupedDailySale,
 } from "@/action/stock/getuserdailysale";
@@ -31,6 +27,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+
 import { encryptURLData, formateDate } from "@/utils/methods";
 import { dvat04 } from "@prisma/client";
 import {
@@ -51,12 +48,13 @@ import * as XLSX from "xlsx";
 
 import GetUserDvat04Anx from "@/action/dvat/getuserdvatanx";
 import GetAllDvat04 from "@/action/dvat/getalldvat";
-import { getAuthenticatedUserId } from "@/action/auth/getuserid";
 import GetAllTinNumberMaster from "@/action/tin_number/getalltinnumber";
 import DownloadSaleSample from "./downloadsalesample";
 import GetReturnMonth from "@/action/dvat/getreturnmonth";
 import SaleBulkUpload from "./salebulk";
 import ServerTime from "@/action/servertime";
+import ConvertToDvat31 from "./converttodvat31";
+import SaleBulkDelete from "./salebulkdelete";
 
 type DailySaleFilteredSummary = {
   overallSummary: DailySaleSummary;
@@ -132,11 +130,6 @@ const DocumentWiseDetails = () => {
     ? filteredSaleSummary
     : overallSaleSummary;
 
-  const maxSelectableMonth = useMemo(
-    () => formatMonthInputValue(ServerTime().data as Date),
-    [],
-  );
-
   const route = useRouter();
   const [openPopovers, setOpenPopovers] = useState<{ [key: number]: boolean }>(
     {},
@@ -188,8 +181,6 @@ const DocumentWiseDetails = () => {
     useState<boolean>(false);
 
   const {
-    isPayVatLoading,
-    setIsPayVatLoading,
     isWalletPaymentLoading,
     setIsWalletPaymentLoading,
     walletBalance,
@@ -205,8 +196,6 @@ const DocumentWiseDetails = () => {
   const [filedReturnPeriods, setFiledReturnPeriods] = useState<Set<string>>(
     new Set(),
   );
-
-  //   const [name, setName] = useState<string>("");
 
   const normalizeTin = (tinNumber: string): string => tinNumber.trim();
 
@@ -538,31 +527,6 @@ const DocumentWiseDetails = () => {
 
   const handlePayVat = async () => {
     router.push("/dashboard/payments/add-liquor-wallet-transaction");
-
-    // if (!selectedGroup || selectedGroup.records.length === 0) return;
-
-    // setIsPayVatLoading(true);
-    // const response = await CreateSaleChallan({
-    //   saleId: selectedGroup.records[0].id,
-    // });
-    // setIsPayVatLoading(false);
-
-    // if (!response.status || !response.data) {
-    //   toast.error(response.message);
-    //   return;
-    // }
-
-    // if (response.data.isPaid) {
-    //   toast.info("VAT is already paid for this invoice.");
-    //   return;
-    // }
-
-    // const challanId = response.data.challanId;
-    // setTimeout(() => {
-    //   router.push(
-    //     `/dashboard/stock/sale_challan/${encryptURLData(challanId.toString())}`,
-    //   );
-    // }, 0);
   };
 
   const handlePayByWallet = () => {
@@ -815,103 +779,12 @@ const DocumentWiseDetails = () => {
   };
   const [addBox, setAddBox] = useState<boolean>(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [isSalesConfirmed, setIsSalesConfirmed] = useState(false);
-  const [isFinalizingSales, setIsFinalizingSales] = useState(false);
   const [isInvoiceNumberModalOpen, setIsInvoiceNumberModalOpen] =
     useState(false);
   const [selectedRecordsForInvoiceEdit, setSelectedRecordsForInvoiceEdit] =
     useState<any[]>([]);
   const [invoiceNumberInput, setInvoiceNumberInput] = useState("");
   const [isUpdatingInvoiceNumber, setIsUpdatingInvoiceNumber] = useState(false);
-  const [finalizeProgress, setFinalizeProgress] = useState<{
-    total: number;
-    processed: number;
-    percent: number;
-    statusText: string;
-  }>({
-    total: 0,
-    processed: 0,
-    percent: 0,
-    statusText: "Waiting...",
-  });
-  const finalizePollingRef = useRef<ReturnType<typeof setInterval> | null>(
-    null,
-  );
-
-  const formatEligibilityDate = (date: Date): string => {
-    const day = String(date.getDate()).padStart(2, "0");
-    const month = String(date.getMonth() + 1).padStart(2, "0");
-    const year = date.getFullYear();
-    return `${day}/${month}/${year}`;
-  };
-
-  const toDateOnly = (date: Date): Date =>
-    new Date(date.getFullYear(), date.getMonth(), date.getDate());
-
-  const getApplicablePeriodDate = (): Date | null => {
-    if (dailySale.length === 0) {
-      return null;
-    }
-
-    return dailySale.reduce(
-      (minDate, group) =>
-        group.invoice_date < minDate ? group.invoice_date : minDate,
-      dailySale[0].invoice_date,
-    );
-  };
-
-  const getMonthlyDueDate = (periodDate: Date): Date =>
-    new Date(periodDate.getFullYear(), periodDate.getMonth() + 1, 5);
-
-  const getQuarterlyDueDate = (periodDate: Date): Date => {
-    const month = periodDate.getMonth();
-    const year = periodDate.getFullYear();
-
-    if (month <= 2) {
-      return new Date(year, 3, 5); // Jan-Mar -> 5 Apr
-    }
-    if (month <= 5) {
-      return new Date(year, 6, 5); // Apr-Jun -> 5 Jul
-    }
-    if (month <= 8) {
-      return new Date(year, 9, 5); // Jul-Sep -> 5 Oct
-    }
-    return new Date(year + 1, 0, 5); // Oct-Dec -> 5 Jan (next year)
-  };
-
-  const canGenerateDvat31 = (): { allowed: boolean; message?: string } => {
-    const today = toDateOnly(ServerTime().data as Date);
-    const periodDate = getApplicablePeriodDate();
-    const filingFrequency = dvatdata?.frequencyFilings?.toUpperCase();
-
-    if (!periodDate) {
-      return {
-        allowed: false,
-        message: "No eligible sale records found for generation.",
-      };
-    }
-
-    const dueDate =
-      filingFrequency === "QUARTERLY"
-        ? getQuarterlyDueDate(periodDate)
-        : getMonthlyDueDate(periodDate);
-
-    if (today >= dueDate) {
-      return { allowed: true };
-    }
-
-    if (filingFrequency === "QUARTERLY") {
-      return {
-        allowed: false,
-        message: `Returns for a tax period shall be available for generation only on or after the 5th day of the month succeeding the applicable tax period. Next allowed date is ${formatEligibilityDate(dueDate)}.`,
-      };
-    }
-
-    return {
-      allowed: false,
-      message: `Returns for a tax period shall be available for generation only on or after the 5th day of the month succeeding the applicable tax period. Next allowed date is ${formatEligibilityDate(dueDate)}.`,
-    };
-  };
 
   const hasPendingAcceptableForSelectedDateRange =
     async (): Promise<boolean> => {
@@ -1004,187 +877,12 @@ const DocumentWiseDetails = () => {
     };
   };
 
-  const Convertto31 = async () => {
-    if (!dvatdata) {
-      return toast.error("DVAT not found.");
-    }
-
-    const eligibility = canGenerateDvat31();
-    if (!eligibility.allowed) {
-      return toast.error(eligibility.message);
-    }
-
-    const baselineProgressResponse = await GetDvat31Progress({
-      dvatid: dvatdata.id,
-      startDate: dateFilter.startDate,
-      endDate: dateFilter.endDate,
-    });
-
-    if (!baselineProgressResponse.status || !baselineProgressResponse.data) {
-      return toast.error(
-        baselineProgressResponse.message ||
-          "Unable to start upload progress tracking.",
-      );
-    }
-
-    const baselineConverted = baselineProgressResponse.data.convertedInRange;
-    const pendingAtStart =
-      baselineProgressResponse.data.totalInRange - baselineConverted;
-
-    setFinalizeProgress({
-      total: Math.max(0, pendingAtStart),
-      processed: 0,
-      percent: 0,
-      statusText:
-        pendingAtStart > 0
-          ? "Starting batch upload..."
-          : "No pending rows found for selected period.",
-    });
-
-    setIsFinalizingSales(true);
-
-    try {
-      if (pendingAtStart > 0) {
-        finalizePollingRef.current = setInterval(async () => {
-          const pollResponse = await GetDvat31Progress({
-            dvatid: dvatdata.id,
-            startDate: dateFilter.startDate,
-            endDate: dateFilter.endDate,
-          });
-
-          if (!pollResponse.status || !pollResponse.data) {
-            return;
-          }
-
-          const processed = Math.max(
-            0,
-            pollResponse.data.convertedInRange - baselineConverted,
-          );
-          const boundedProcessed = Math.min(pendingAtStart, processed);
-          const percent = Math.min(
-            100,
-            Math.floor((boundedProcessed / pendingAtStart) * 100),
-          );
-
-          setFinalizeProgress({
-            total: pendingAtStart,
-            processed: boundedProcessed,
-            percent,
-            statusText: `Processing ${boundedProcessed} of ${pendingAtStart} rows...`,
-          });
-        }, 1500);
-      }
-
-      const response = await ConvertDvat31({
-        dvatid: dvatdata.id,
-        startDate: dateFilter.startDate,
-        endDate: dateFilter.endDate,
-      });
-
-      if (response.status && response.data) {
-        if (pendingAtStart > 0) {
-          setFinalizeProgress({
-            total: pendingAtStart,
-            processed: pendingAtStart,
-            percent: 100,
-            statusText: "Upload completed successfully.",
-          });
-        }
-        toast.success(response.message);
-        router.refresh();
-      } else {
-        toast.error(response.message);
-      }
-    } finally {
-      if (finalizePollingRef.current) {
-        clearInterval(finalizePollingRef.current);
-        finalizePollingRef.current = null;
-      }
-      setIsFinalizingSales(false);
-    }
-  };
-
-  useEffect(() => {
-    return () => {
-      if (finalizePollingRef.current) {
-        clearInterval(finalizePollingRef.current);
-      }
-    };
-  }, []);
-
-  const [deletebox, setDeleteBox] = useState<boolean>(false);
-  const [deleteRecords, setDeleteRecords] = useState<number[]>([]);
-  const [isBulkDeleteModalOpen, setIsBulkDeleteModalOpen] =
-    useState<boolean>(false);
-  const [isBulkDeleteConfirmOpen, setIsBulkDeleteConfirmOpen] =
-    useState<boolean>(false);
-  const [isBulkDeleteLoading, setIsBulkDeleteLoading] =
-    useState<boolean>(false);
-  const [isBulkDeleting, setIsBulkDeleting] = useState<boolean>(false);
-  const [bulkDeleteProgress, setBulkDeleteProgress] = useState<{
-    current: number;
-    total: number;
-  }>({ current: 0, total: 0 });
   const [isDownloadingSaleDailyReport, setIsDownloadingSaleDailyReport] =
     useState<boolean>(false);
-  const [bulkDeleteRows, setBulkDeleteRows] = useState<
-    Array<{
-      id: number;
-      invoice_number: string;
-      invoice_date: Date;
-      trade_name: string;
-      tin_number: string;
-      product_name: string;
-      quantity: number;
-      invoice_value: number;
-    }>
-  >([]);
-  const [selectedBulkDeleteIds, setSelectedBulkDeleteIds] = useState<number[]>(
-    [],
-  );
-  const groupedBulkDeleteRows = useMemo(() => {
-    const groups: Record<
-      string,
-      {
-        groupKey: string;
-        groupLabel: string;
-        rows: typeof bulkDeleteRows;
-      }
-    > = {};
 
-    for (const row of bulkDeleteRows) {
-      const groupKey = [
-        row.tin_number,
-        formateDate(row.invoice_date),
-        row.invoice_number,
-      ].join("|");
-
-      if (!groups[groupKey]) {
-        groups[groupKey] = {
-          groupKey,
-          groupLabel: `TIN: ${row.tin_number} | Date: ${formateDate(
-            row.invoice_date,
-          )} | Invoice: ${row.invoice_number}`,
-          rows: [],
-        };
-      }
-
-      groups[groupKey].rows.push(row);
-    }
-
-    return Object.values(groups);
-  }, [bulkDeleteRows]);
-  const [deleteImpact, setDeleteImpact] = useState<{
-    creditNoteCount: number;
-    debitNoteCount: number;
-    totalLinkedCount: number;
-  }>({
-    creditNoteCount: 0,
-    debitNoteCount: 0,
-    totalLinkedCount: 0,
-  });
-  const [isDeleteImpactLoading, setIsDeleteImpactLoading] =
+  const [isBulkDeleteModalOpen, setIsBulkDeleteModalOpen] =
     useState<boolean>(false);
+
   const [creditNoteBox, setCreditNoteBox] = useState<boolean>(false);
   const [creditNoteGroup, setCreditNoteGroup] =
     useState<GroupedDailySale | null>(null);
@@ -1229,87 +927,6 @@ const DocumentWiseDetails = () => {
     }
   };
 
-  const delete_sale_entry = async (ids: number[]) => {
-    if (ids.length === 0) {
-      toast.error("No sale record selected to delete.");
-      return;
-    }
-
-    try {
-      setBulkDeleteProgress({ current: 0, total: ids.length });
-
-      const response = await BulkDeleteSale({
-        ids,
-        batchSize: 50,
-      });
-
-      if (response.status && response.data) {
-        setBulkDeleteProgress({
-          current: response.data.successCount,
-          total: ids.length,
-        });
-
-        if (response.data.successCount > 0) {
-          toast.success(
-            `${response.data.successCount} sale record(s) deleted successfully.`,
-          );
-        }
-        if (response.data.failedCount > 0) {
-          toast.error(
-            `${response.data.failedCount} sale record(s) could not be deleted.\n${response.data.errors.join("\n")}`,
-          );
-        }
-      } else {
-        toast.error(response.message || "Failed to delete sale records.");
-      }
-
-      await init();
-    } catch (error) {
-      toast.error("Error during bulk delete: " + String(error));
-      console.error(error);
-    } finally {
-      setDeleteBox(false);
-      setDeleteRecords([]);
-      setDeleteImpact({
-        creditNoteCount: 0,
-        debitNoteCount: 0,
-        totalLinkedCount: 0,
-      });
-    }
-  };
-
-  const loadDeleteImpact = async (saleIds: number[]) => {
-    if (saleIds.length === 0) {
-      setDeleteImpact({
-        creditNoteCount: 0,
-        debitNoteCount: 0,
-        totalLinkedCount: 0,
-      });
-      return;
-    }
-
-    setIsDeleteImpactLoading(true);
-
-    let creditNoteCount = 0;
-    let debitNoteCount = 0;
-
-    for (const id of saleIds) {
-      const impactResponse = await GetSaleDeleteImpact({ id });
-      if (impactResponse.status && impactResponse.data) {
-        creditNoteCount += impactResponse.data.creditNoteCount;
-        debitNoteCount += impactResponse.data.debitNoteCount;
-      }
-    }
-
-    setDeleteImpact({
-      creditNoteCount,
-      debitNoteCount,
-      totalLinkedCount: creditNoteCount + debitNoteCount,
-    });
-
-    setIsDeleteImpactLoading(false);
-  };
-
   const handleUpdateInvoiceNumber = async () => {
     if (selectedRecordsForInvoiceEdit.length === 0) {
       toast.error("No records selected.");
@@ -1347,92 +964,6 @@ const DocumentWiseDetails = () => {
     setSelectedRecordsForInvoiceEdit(records);
     setInvoiceNumberInput("");
     setIsInvoiceNumberModalOpen(true);
-  };
-
-  const openBulkDeleteModal = async () => {
-    if (!dvatdata) {
-      toast.error("DVAT not found.");
-      return;
-    }
-
-    setIsBulkDeleteLoading(true);
-    setSelectedBulkDeleteIds([]);
-    try {
-      const dailySaleResponse = await GetUserDailySale({
-        dvatid: dvatdata.id,
-        skip: 0,
-        take: Math.max(pagination.total, 10000),
-      });
-
-      if (!dailySaleResponse.status || !dailySaleResponse.data.result) {
-        toast.error("Unable to load sale entries for bulk delete.");
-        return;
-      }
-
-      const rows = dailySaleResponse.data.result.flatMap((group) =>
-        group.records
-          .filter((record) => !record.is_accept)
-          .map((record) => ({
-            id: record.id,
-            invoice_number: group.invoice_number,
-            invoice_date: group.invoice_date,
-            trade_name: group.seller_tin_number.name_of_dealer,
-            tin_number: group.seller_tin_number.tin_number,
-            product_name: record.commodity_master.product_name,
-            quantity: record.quantity,
-            invoice_value:
-              parseFloat(record.amount) + parseFloat(record.vatamount),
-          })),
-      );
-
-      setBulkDeleteRows(rows);
-      setIsBulkDeleteModalOpen(true);
-
-      if (rows.length === 0) {
-        toast.info("No non-accepted sale items found.");
-      }
-    } catch {
-      toast.error("Unable to load sale entries for bulk delete.");
-    } finally {
-      setIsBulkDeleteLoading(false);
-    }
-  };
-
-  const toggleBulkDeleteSelection = (id: number, checked: boolean) => {
-    setSelectedBulkDeleteIds((prev) => {
-      if (checked) {
-        if (prev.includes(id)) return prev;
-        return [...prev, id];
-      }
-
-      return prev.filter((val) => val !== id);
-    });
-  };
-
-  const toggleBulkDeleteSelectAll = (checked: boolean) => {
-    if (checked) {
-      setSelectedBulkDeleteIds(bulkDeleteRows.map((row) => row.id));
-      return;
-    }
-
-    setSelectedBulkDeleteIds([]);
-  };
-
-  const handleConfirmBulkDelete = async () => {
-    if (selectedBulkDeleteIds.length === 0) {
-      toast.error("Select at least one sale item to delete.");
-      return;
-    }
-
-    setIsBulkDeleting(true);
-    setBulkDeleteProgress({ current: 0, total: selectedBulkDeleteIds.length });
-    await delete_sale_entry(selectedBulkDeleteIds);
-    setIsBulkDeleting(false);
-    setBulkDeleteProgress({ current: 0, total: 0 });
-    setIsBulkDeleteConfirmOpen(false);
-    setIsBulkDeleteModalOpen(false);
-    setSelectedBulkDeleteIds([]);
-    setBulkDeleteRows([]);
   };
 
   const [quantityCount, setQuantityCount] = useState("pcs");
@@ -1588,7 +1119,11 @@ const DocumentWiseDetails = () => {
                               "25",
                             )) &&
                             !record.is_accept &&
-                            !record.is_paid && (
+                            (["RESTAURENT", "LIQUOR", "FUEL"].includes(
+                              dvatdata?.commodity ?? "",
+                            )
+                              ? true
+                              : !record.is_paid) && (
                               <button
                                 onClick={() => {
                                   handleDeleteSaleItem(record.id);
@@ -1605,43 +1140,6 @@ const DocumentWiseDetails = () => {
                                   : "Delete"}
                               </button>
                             )}
-                          {/* Accept or Edit Button */}
-                          {/* {canManualAcceptSale(
-                            record.seller_tin_number.tin_number,
-                          ) ? (
-                            record.is_accept ? (
-                              <span className="text-xs text-gray-400">
-                                Accepted
-                              </span>
-                            ) : (
-                              <button
-                                onClick={() => {
-                                  handleAcceptSingleRecord(record);
-                                }}
-                                disabled={isSingleAcceptLoading}
-                                className="text-xs bg-rose-500 hover:bg-rose-600 disabled:opacity-50 text-white py-1 px-3 rounded"
-                              >
-                                {isSingleAcceptLoading
-                                  ? "Accepting..."
-                                  : "Accept"}
-                              </button>
-                            )
-                          ) : record.is_accept ? (
-                            "NA"
-                          ) : (
-                            <button
-                              onClick={() => {
-                                route.push(
-                                  `/dashboard/stock/edit_sale/${encryptURLData(
-                                    record.id.toString(),
-                                  )}`,
-                                );
-                              }}
-                              className="text-xs bg-blue-500 hover:bg-blue-600 text-white py-1 px-3 rounded"
-                            >
-                              Edit
-                            </button>
-                          )} */}
                         </div>
                       </TableCell>
                     </TableRow>
@@ -1674,18 +1172,20 @@ const DocumentWiseDetails = () => {
           </div>
         )}
 
-        {selectedGroup && (
-          <PaymentButtons
-            isPaid={isPaid}
-            isPayVatLoading={isPayVatLoading}
-            isWalletPaymentLoading={isWalletPaymentLoading}
-            walletBalance={walletBalance}
-            selectedGroup={selectedGroup}
-            onPayByWallet={handlePayByWallet}
-            onPayOnline={handlePayVat}
-            onAddItem={() => setIsDrawerOpen(true)}
-          />
-        )}
+        {selectedGroup &&
+          !["RESTAURENT", "LIQUOR", "FUEL"].includes(
+            dvatdata?.commodity ?? "",
+          ) && (
+            <PaymentButtons
+              isPaid={isPaid}
+              isWalletPaymentLoading={isWalletPaymentLoading}
+              walletBalance={walletBalance}
+              selectedGroup={selectedGroup}
+              onPayByWallet={handlePayByWallet}
+              onPayOnline={handlePayVat}
+              onAddItem={() => setIsDrawerOpen(true)}
+            />
+          )}
       </Modal>
 
       <WalletPaymentModal
@@ -1709,336 +1209,15 @@ const DocumentWiseDetails = () => {
         }}
       />
 
-      <Modal
-        title={
-          <div className="text-rose-600 font-semibold text-base">
-            ⚠️ IMPORTANT NOTICE – SALES DATA FINALIZATION
-          </div>
-        }
-        open={isModalOpen}
-        onOk={Convertto31}
-        onCancel={() => {
-          if (isFinalizingSales) return;
-          setIsModalOpen(false);
-          setIsSalesConfirmed(false);
-        }}
-        okText="Finalize Sales Data"
-        cancelText="Cancel"
-        okButtonProps={{
-          disabled: !isSalesConfirmed || isFinalizingSales,
-          danger: true,
-          loading: isFinalizingSales,
-        }}
-        cancelButtonProps={{ disabled: isFinalizingSales }}
-        mask={{
-          closable: !isFinalizingSales,
-        }}
-        closable={!isFinalizingSales}
-        width={600}
-      >
-        <div className="py-3 space-y-4">
-          <p className="text-sm text-gray-700">
-            You are about to <strong>finalize all Sales entries</strong> for the
-            selected tax period.
-          </p>
-
-          <p className="text-sm text-gray-700">
-            Please ensure that all Sales invoices and transaction details have
-            been entered correctly and verified carefully.
-          </p>
-
-          <div className="bg-amber-50 border-l-4 border-amber-500 p-3 rounded">
-            <p className="text-sm font-semibold text-amber-800 mb-2">
-              After clicking &quot;Finalize Sales Data&quot;:
-            </p>
-            <ul className="text-sm text-amber-900 space-y-1">
-              <li>❌ No new Sales entries can be added.</li>
-              <li>❌ Existing Sales entries cannot be edited.</li>
-              <li>❌ Existing Sales entries cannot be deleted.</li>
-              <li>❌ This action cannot be reversed through the system.</li>
-            </ul>
-          </div>
-
-          <p className="text-sm text-gray-700 font-medium">
-            This action should be performed only after completing and verifying
-            all Sales transactions for the tax period.
-          </p>
-
-          <div className="mt-2 p-3 bg-blue-50 border border-blue-200 rounded">
-            <p className="text-sm text-blue-900">
-              Large uploads are processed in batches of 100 records to avoid
-              timeout issues. For around 10,000 records, this may take
-              approximately 2 to 4 minutes. Please wait until processing is
-              complete.
-            </p>
-          </div>
-
-          {isFinalizingSales && (
-            <div className="mt-2 p-3 bg-amber-50 border border-amber-200 rounded">
-              <p className="text-sm font-medium text-amber-800">
-                Finalization in progress...
-              </p>
-              <p className="text-xs text-amber-700 mt-1">
-                Uploading and updating records in chunks. Do not close or
-                refresh this page.
-              </p>
-              <div className="mt-3 rounded border border-amber-200 bg-white p-2.5 text-xs text-slate-700">
-                <p>Status: {finalizeProgress.statusText}</p>
-                <p>
-                  Uploaded: {finalizeProgress.processed} /{" "}
-                  {finalizeProgress.total}
-                </p>
-                <div className="mt-2 h-2 w-full overflow-hidden rounded bg-slate-200">
-                  <div
-                    className="h-full bg-blue-500 transition-all"
-                    style={{ width: `${finalizeProgress.percent}%` }}
-                  />
-                </div>
-                <p className="mt-1">Progress: {finalizeProgress.percent}%</p>
-              </div>
-            </div>
-          )}
-
-          <div className="mt-4 p-3 bg-gray-50 border border-gray-300 rounded">
-            <label className="flex items-start gap-2 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={isSalesConfirmed}
-                onChange={(e) => setIsSalesConfirmed(e.target.checked)}
-                disabled={isFinalizingSales}
-                className="mt-1 h-4 w-4 cursor-pointer"
-              />
-              <span className="text-sm text-gray-800">
-                I confirm that all Sales entries have been reviewed and
-                verified. I understand that once finalized, no further
-                additions, modifications, or deletions will be permitted.
-              </span>
-            </label>
-          </div>
-        </div>
-      </Modal>
-
-      <Modal
-        title="Bulk Delete Sale Items"
-        open={isBulkDeleteModalOpen}
-        width={1200}
-        onCancel={() => {
-          setIsBulkDeleteModalOpen(false);
-          setSelectedBulkDeleteIds([]);
-          setBulkDeleteRows([]);
-        }}
-        footer={null}
-      >
-        <div className="mb-3 flex flex-wrap items-center gap-3">
-          <label className="inline-flex items-center gap-2 text-sm text-gray-700">
-            <input
-              type="checkbox"
-              checked={
-                bulkDeleteRows.length > 0 &&
-                selectedBulkDeleteIds.length === bulkDeleteRows.length
-              }
-              onChange={(event) =>
-                toggleBulkDeleteSelectAll(event.target.checked)
-              }
-              disabled={bulkDeleteRows.length === 0}
-            />
-            Select All
-          </label>
-          <span className="text-xs text-gray-600">
-            Selected: {selectedBulkDeleteIds.length} / {bulkDeleteRows.length}
-          </span>
-        </div>
-
-        <div className="max-h-[60vh] overflow-auto border rounded">
-          <Table>
-            <TableHeader>
-              <TableRow className="bg-gray-100">
-                <TableHead className="border text-center text-xs">
-                  Pick
-                </TableHead>
-                <TableHead className="border text-center text-xs">
-                  Invoice No.
-                </TableHead>
-                <TableHead className="border text-center text-xs">
-                  Invoice Date
-                </TableHead>
-                <TableHead className="border text-center text-xs">
-                  Trade Name
-                </TableHead>
-                <TableHead className="border text-center text-xs">
-                  TIN Number
-                </TableHead>
-                <TableHead className="border text-center text-xs">
-                  Product
-                </TableHead>
-                <TableHead className="border text-center text-xs">
-                  Quantity
-                </TableHead>
-                <TableHead className="border text-center text-xs">
-                  Invoice Value
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {bulkDeleteRows.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={8} className="text-center text-sm py-4">
-                    No non-accepted sale items available.
-                  </TableCell>
-                </TableRow>
-              ) : (
-                groupedBulkDeleteRows.flatMap((group) => {
-                  const allSelected = group.rows.every((row) =>
-                    selectedBulkDeleteIds.includes(row.id),
-                  );
-                  const someSelected = group.rows.some((row) =>
-                    selectedBulkDeleteIds.includes(row.id),
-                  );
-
-                  return [
-                    <TableRow
-                      key={`group-${group.groupKey}`}
-                      className="bg-blue-50"
-                    >
-                      <TableCell className="border text-center text-xs">
-                        <input
-                          type="checkbox"
-                          checked={allSelected}
-                          ref={(el) => {
-                            if (el)
-                              el.indeterminate = !allSelected && someSelected;
-                          }}
-                          onChange={(event) => {
-                            const checked = event.target.checked;
-                            if (checked) {
-                              setSelectedBulkDeleteIds((prev) => [
-                                ...prev,
-                                ...group.rows
-                                  .map((row) => row.id)
-                                  .filter((id) => !prev.includes(id)),
-                              ]);
-                            } else {
-                              setSelectedBulkDeleteIds((prev) =>
-                                prev.filter(
-                                  (id) =>
-                                    !group.rows.some((row) => row.id === id),
-                                ),
-                              );
-                            }
-                          }}
-                        />
-                      </TableCell>
-                      <TableCell
-                        colSpan={7}
-                        className="border text-xs font-semibold"
-                      >
-                        {group.groupLabel}
-                      </TableCell>
-                    </TableRow>,
-                    ...group.rows.map((row) => (
-                      <TableRow key={row.id} className="hover:bg-gray-50">
-                        <TableCell className="border text-center text-xs text-gray-400">
-                          —
-                        </TableCell>
-                        <TableCell className="border text-center text-xs">
-                          {row.invoice_number}
-                        </TableCell>
-                        <TableCell className="border text-center text-xs">
-                          {formateDate(row.invoice_date)}
-                        </TableCell>
-                        <TableCell className="border text-center text-xs">
-                          {row.trade_name}
-                        </TableCell>
-                        <TableCell className="border text-center text-xs">
-                          {row.tin_number}
-                        </TableCell>
-                        <TableCell className="border text-center text-xs">
-                          {row.product_name}
-                        </TableCell>
-                        <TableCell className="border text-center text-xs">
-                          {row.quantity}
-                        </TableCell>
-                        <TableCell className="border text-center text-xs">
-                          {formatIndianNumber(row.invoice_value)}
-                        </TableCell>
-                      </TableRow>
-                    )),
-                  ];
-                })
-              )}
-            </TableBody>
-          </Table>
-        </div>
-
-        <div className="mt-3 flex gap-2">
-          <div className="grow"></div>
-          <Button
-            onClick={() => {
-              setIsBulkDeleteModalOpen(false);
-              setSelectedBulkDeleteIds([]);
-              setBulkDeleteRows([]);
-            }}
-          >
-            Close
-          </Button>
-          <Button
-            danger
-            type="primary"
-            disabled={selectedBulkDeleteIds.length === 0}
-            onClick={() => setIsBulkDeleteConfirmOpen(true)}
-          >
-            Delete Selected
-          </Button>
-        </div>
-      </Modal>
-
-      <Modal
-        title="Confirm Bulk Delete"
-        open={isBulkDeleteConfirmOpen}
-        onCancel={() => !isBulkDeleting && setIsBulkDeleteConfirmOpen(false)}
-        onOk={handleConfirmBulkDelete}
-        okText="Delete Permanently"
-        okButtonProps={{ danger: true, loading: isBulkDeleting }}
-        cancelButtonProps={{ disabled: isBulkDeleting }}
-      >
-        {!isBulkDeleting ? (
-          <>
-            <p className="text-sm text-gray-700">
-              You are about to delete {selectedBulkDeleteIds.length} sale
-              item(s).
-            </p>
-            <p className="mt-2 text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded px-3 py-2">
-              Warning: This action cannot be reversed. Deleted items cannot be
-              restored.
-            </p>
-          </>
-        ) : (
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-medium text-gray-700">
-                Deleting items...
-              </span>
-              <span className="text-sm font-semibold text-blue-600">
-                {bulkDeleteProgress.current} / {bulkDeleteProgress.total}
-              </span>
-            </div>
-            <div className="w-full bg-gray-200 rounded-full h-2.5 overflow-hidden">
-              <div
-                className="bg-blue-600 h-2.5 rounded-full transition-all duration-300 ease-in-out"
-                style={{
-                  width: `${(bulkDeleteProgress.current / bulkDeleteProgress.total) * 100}%`,
-                }}
-              ></div>
-            </div>
-            <p className="text-xs text-gray-500 text-center">
-              {Math.round(
-                (bulkDeleteProgress.current / bulkDeleteProgress.total) * 100,
-              )}
-              % Complete
-            </p>
-          </div>
-        )}
-      </Modal>
+      {dvatdata && (
+        <ConvertToDvat31
+          dvatdata={dvatdata}
+          dateFilter={dateFilter}
+          dailySale={dailySale}
+          isModalOpen={isModalOpen}
+          setIsModalOpen={setIsModalOpen}
+        />
+      )}
 
       <Modal
         title="Fill Invoice Number"
@@ -2288,18 +1467,16 @@ const DocumentWiseDetails = () => {
                             onUploadComplete={init}
                           />
 
-                          <Button
-                            size="small"
-                            block
-                            type="default"
-                            loading={isBulkDeleteLoading}
-                            onClick={() => {
-                              setToolbarActionsOpen(false);
-                              openBulkDeleteModal();
-                            }}
-                          >
-                            Bulk Delete
-                          </Button>
+                          {dvatdata && (
+                            <SaleBulkDelete
+                              dvatdata={dvatdata}
+                              setToolbarActionsOpen={setToolbarActionsOpen}
+                              isBulkDeleteModalOpen={isBulkDeleteModalOpen}
+                              setIsBulkDeleteModalOpen={
+                                setIsBulkDeleteModalOpen
+                              }
+                            />
+                          )}
 
                           <Button
                             size="small"
@@ -2598,25 +1775,7 @@ const DocumentWiseDetails = () => {
                                     Update
                                   </button>
                                 )}
-                                {!group.records[0].is_accept &&
-                                  !group.records.some(
-                                    (record) => record.is_paid,
-                                  ) && (
-                                    <button
-                                      onClick={() => {
-                                        const idsToDelete = group.records.map(
-                                          (record) => record.id,
-                                        );
-                                        setDeleteRecords(idsToDelete);
-                                        setDeleteBox(true);
-                                        loadDeleteImpact(idsToDelete);
-                                        handelClose(index);
-                                      }}
-                                      className="text-sm bg-white border hover:border-rose-500 hover:text-rose-600 text-gray-700 py-1 px-3 rounded"
-                                    >
-                                      Delete
-                                    </button>
-                                  )}
+
                                 {!group.records[0].invoice_number ||
                                 group.records[0].invoice_number.trim() ===
                                   "" ? (
@@ -2643,54 +1802,6 @@ const DocumentWiseDetails = () => {
                               Actions
                             </button>
                           </Popover>
-
-                          <Modal
-                            title="Confirmation"
-                            open={deletebox}
-                            footer={null}
-                            closeIcon={false}
-                          >
-                            <div>
-                              <p>
-                                Are you sure you want to delete this Sale entry
-                              </p>
-                              <p className="mt-3 text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded px-3 py-2">
-                                Warning: Linked credit/debit note entries in
-                                return entry will also be deleted.
-                                <br />
-                                {isDeleteImpactLoading
-                                  ? "Checking linked notes..."
-                                  : `Credit Notes: ${deleteImpact.creditNoteCount}, Debit Notes: ${deleteImpact.debitNoteCount}, Total linked entries: ${deleteImpact.totalLinkedCount}`}
-                              </p>
-                            </div>
-                            <div className="flex  gap-2 mt-2">
-                              <div className="grow"></div>
-                              <button
-                                className="py-1 rounded-md border px-4 text-sm text-gray-600"
-                                onClick={() => {
-                                  setDeleteBox(false);
-                                  setDeleteRecords([]);
-                                  setDeleteImpact({
-                                    creditNoteCount: 0,
-                                    debitNoteCount: 0,
-                                    totalLinkedCount: 0,
-                                  });
-                                }}
-                              >
-                                Close
-                              </button>
-                              <button
-                                onClick={() => {
-                                  if (deleteRecords.length > 0) {
-                                    delete_sale_entry(deleteRecords);
-                                  }
-                                }}
-                                className="py-1 rounded-md bg-rose-500 px-4 text-sm text-white"
-                              >
-                                Delete
-                              </button>
-                            </div>
-                          </Modal>
                         </TableCell>
                       </TableRow>
                     ))

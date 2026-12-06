@@ -2,7 +2,6 @@ import { GroupedDailySale } from "@/action/stock/getuserdailysale";
 
 interface PaymentButtonsProps {
   isPaid: boolean;
-  isPayVatLoading: boolean;
   isWalletPaymentLoading: boolean;
   walletBalance: number;
   selectedGroup: GroupedDailySale;
@@ -13,7 +12,6 @@ interface PaymentButtonsProps {
 
 export const PaymentButtons: React.FC<PaymentButtonsProps> = ({
   isPaid,
-  isPayVatLoading,
   isWalletPaymentLoading,
   walletBalance,
   selectedGroup,
@@ -64,10 +62,9 @@ export const PaymentButtons: React.FC<PaymentButtonsProps> = ({
           </button>
           <button
             onClick={onPayOnline}
-            disabled={isPayVatLoading}
             className="text-sm bg-rose-500 hover:bg-rose-600 disabled:opacity-50 text-white py-1.5 px-4 rounded"
           >
-            {isPayVatLoading ? "Processing..." : "Recharge Wallet"}
+            Recharge Wallet
           </button>
         </>
       )}

@@ -404,7 +404,7 @@ const ConvertDvat31 = async (
         const updateResponse = await tx.daily_sale.updateMany({
           where: {
             deletedAt: null,
-            deletedBy: null,
+            deletedById: null,
             status: "ACTIVE",
             dvat04Id: payload.dvatid,
             is_dvat_31: false,

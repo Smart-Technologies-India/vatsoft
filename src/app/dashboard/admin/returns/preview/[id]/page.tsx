@@ -17,7 +17,7 @@ import {
   returns_entry,
   user,
 } from "@prisma/client";
-import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Button } from "antd";
 import { toast } from "react-toastify";
@@ -33,11 +33,6 @@ import S1_1Adjustment from "@/components/dvatreturn/7_s1adjustment";
 import S2AdjustmentOfTax from "@/components/dvatreturn/8_s2adjustment";
 import CentralSales from "@/components/dvatreturn/9_centralsales";
 import FORM_DVAT_16 from "@/components/dvatreturn/10_fromdvat16";
-import {
-  CentralSalesCalculation,
-  NetTaxCalculation,
-  TheBalance,
-} from "@/components/dvatreturn/vatcalculation";
 import GetReturnChallans from "@/action/return/getreturnchallans";
 import { getCurrentUserRole } from "@/lib/auth";
 import ServerTime from "@/action/servertime";
@@ -261,9 +256,9 @@ const AdminDvat16ReturnPreview = () => {
   }, [returnid]);
 
   const getTaxPeriod = (): string => {
-    const isQuarterly =
+    const isQuarterly: boolean =
       return01?.status === "PAID"
-        ? return01?.is_quarterly
+        ? (return01?.is_quarterly ?? false)
         : return01?.dvat04.frequencyFilings == "QUARTERLY";
 
     if (isQuarterly) {

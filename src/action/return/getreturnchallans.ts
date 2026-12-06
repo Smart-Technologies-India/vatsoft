@@ -50,9 +50,12 @@ const GetReturnChallans = async (
       };
     }
 
+    const is_filed = return01.status === "PAID";
+
     // Check if this is quarterly filing
-    const isQuarterlyFiling =
-      return01.dvat04.frequencyFilings?.toUpperCase() === "QUARTERLY";
+    const isQuarterlyFiling: boolean = is_filed
+      ? (return01.is_quarterly ?? false)
+      : return01.dvat04.frequencyFilings?.toUpperCase() === "QUARTERLY";
 
     let returnIds: number[] = [payload.returnId];
 

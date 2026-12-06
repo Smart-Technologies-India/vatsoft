@@ -303,10 +303,10 @@ const Dvat16ReturnPreview = () => {
 
   const isQuarterlyReturn = (returnData = return01): boolean => {
     if (!returnData) return false;
-    if (returnData?.status === "PAID") {
-      return returnData?.is_quarterly ?? false;
+    if (returnData.status === "PAID") {
+      return returnData.is_quarterly ?? false;
     }
-    return returnData?.dvat04?.frequencyFilings === "QUARTERLY" || false;
+    return returnData.dvat04.frequencyFilings === "QUARTERLY" || false;
   };
 
   const get_rr_number = (): string => {
@@ -370,7 +370,7 @@ const Dvat16ReturnPreview = () => {
     const is_manufacturing = ["MANUFACTURER", "WHOLESALER"].includes(
       return01.dvat04.commodity ?? "",
     );
-    
+
     const year = return01.year;
     const month = return01.month;
 
@@ -391,7 +391,7 @@ const Dvat16ReturnPreview = () => {
     ];
     const currentMonthIndex = monthOrder.indexOf(month ?? "");
     const novemberIndex = monthOrder.indexOf("October");
-    
+
     const isAfterNovember2026 =
       year > "2026" || (year === "2026" && currentMonthIndex > novemberIndex);
 

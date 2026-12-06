@@ -13,11 +13,6 @@ import {
 } from "@/models/response";
 
 import { getCurrentUserId, getCurrentDvatId } from "@/lib/auth";
-interface GetUserDailySalePayload {
-  dvatid: number;
-  take: number;
-  skip: number;
-}
 
 export type GroupedDailySale = {
   invoice_number: string;
@@ -44,9 +39,9 @@ export type DailySaleSummary = {
   totalInvoiceValue: number;
 };
 
-const GetUserDailySale = async (
-  payload: GetUserDailySalePayload,
-): Promise<PaginationResponse<Array<GroupedDailySale> | null>> => {
+const GetUserDailySale = async (): Promise<
+  PaginationResponse<Array<GroupedDailySale> | null>
+> => {
   const functionname: string = GetUserDailySale.name;
 
   try {
@@ -68,7 +63,7 @@ const GetUserDailySale = async (
         deletedById: null,
         status: "ACTIVE",
         is_dvat_31: false,
-        dvat04Id: payload.dvatid,
+        dvat04Id: currentDvatId,
       },
       select: {
         invoice_number: true,
@@ -116,12 +111,6 @@ const GetUserDailySale = async (
 
     const totalCount = invoiceGroups.length;
 
-    // Step 3: Get paginated invoice groups
-    const paginatedInvoices = invoiceGroups.slice(
-      payload.skip,
-      payload.skip + payload.take,
-    );
-
     // Step 4: Fetch all records for the paginated invoices
     const daily_sale_response = await prisma.daily_sale.findMany({
       where: {
@@ -129,8 +118,8 @@ const GetUserDailySale = async (
         deletedById: null,
         status: "ACTIVE",
         is_dvat_31: false,
-        dvat04Id: payload.dvatid,
-        OR: paginatedInvoices.map((inv) => ({
+        dvat04Id: currentDvatId,
+        OR: invoiceGroups.map((inv) => ({
           invoice_number: inv.invoice_number,
           invoice_date: inv.invoice_date,
           seller_tin_numberId: inv.seller_tin_numberId,
@@ -182,7 +171,7 @@ const GetUserDailySale = async (
     });
 
     // Return groups in sorted order (from paginatedInvoices)
-    const paginatedGroups = paginatedInvoices.map((inv) => {
+    const paginatedGroups = invoiceGroups.map((inv) => {
       const key = `${inv.invoice_number}_${inv.invoice_date.toISOString()}_${inv.seller_tin_numberId}`;
       return groupedMap.get(key)!;
     });
@@ -207,8 +196,8 @@ const GetUserDailySale = async (
       message: "All Daily sale Data get successfully",
       functionname,
       data: paginatedGroups,
-      take: payload.take,
-      skip: payload.skip,
+      take: 0,
+      skip: 0,
       total: totalCount,
       summary,
     });
