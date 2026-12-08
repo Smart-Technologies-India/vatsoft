@@ -78,6 +78,7 @@ const CreateDailyPurchase = async (
       if (!seller_tin_number) {
         throw new Error("Seller TIN number not found.");
       }
+      console.log(payload);
 
       const commodity_master = await prisma.daily_purchase.create({
         data: {

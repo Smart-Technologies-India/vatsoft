@@ -47,6 +47,8 @@ const AutoAcceptSaleByDays = async (
       },
     });
 
+    console.log("Pending sales:", pendingSales);
+
     if (pendingSales.length === 0) {
       return createResponse({
         message: "No pending sales found.",
