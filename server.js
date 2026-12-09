@@ -1,6 +1,8 @@
 import next from "next";
 import express from "express";
 import cron from "node-cron";
+import { Server } from "socket.io";
+import http from "http";
 import { postReq } from "./payment/ccavrequest.js";
 import { postRes, sendReturnFiledSms } from "./payment/ccavresponse.js";
 import { orderstatus } from "./payment/orderstatus.js";
@@ -15,13 +17,49 @@ const hostname = "localhost";
 const app = next({ dev, hostname, port });
 const handle = app.getRequestHandler();
 
+// Store active progress sessions
+export const progressSessions = new Map();
+
 app.prepare().then(() => {
-  const server = express();
+  const expressServer = express();
+  const httpServer = http.createServer(expressServer);
+  
+  // Initialize Socket.IO
+  const io = new Server(httpServer, {
+    cors: {
+      origin: "*",
+      methods: ["GET", "POST"],
+    },
+  });
+
+  // Make io available globally
+  global.io = io;
 
   const jsonParser = express.json();
   const urlEncodedParser = express.urlencoded({ extended: false });
 
-  server.post(
+  // Socket.IO connection handling
+  io.on("connection", (socket) => {
+    console.log("Client connected:", socket.id);
+
+    socket.on("start-progress", (data) => {
+      const sessionId = data.sessionId;
+      progressSessions.set(sessionId, {
+        total: 0,
+        processed: 0,
+        percent: 0,
+        statusText: "Initializing...",
+        startTime: Date.now(),
+      });
+      socket.join(`progress-${sessionId}`);
+    });
+
+    socket.on("disconnect", () => {
+      console.log("Client disconnected:", socket.id);
+    });
+  });
+
+  expressServer.post(
     "/webhookorderreconciliationstatus",
     urlEncodedParser,
     async function (request, response) {
@@ -29,7 +67,7 @@ app.prepare().then(() => {
     },
   );
 
-  server.get("/webhookorderreconciliationstatus", async function (_request, response) {
+  expressServer.get("/webhookorderreconciliationstatus", async function (_request, response) {
     response.status(405).json({
       success: false,
       message: "Method not allowed. Use POST with encResp.",
@@ -37,11 +75,11 @@ app.prepare().then(() => {
   });
 
   
-  server.get("/orderstatus", async function (request, response) {
+  expressServer.get("/orderstatus", async function (request, response) {
     await orderstatus(request, response);
   });
 
-  server.get("/payamount", async function (request, response) {
+  expressServer.get("/payamount", async function (request, response) {
     try {
       await payamount(request, response);
     } catch (error) {
@@ -50,23 +88,23 @@ app.prepare().then(() => {
     }
   });
 
-  server.post("/ccavRequestHandler", jsonParser, function (request, response) {
+  expressServer.post("/ccavRequestHandler", jsonParser, function (request, response) {
     postReq(request, response);
   });
 
-  server.post("/ccavResponseHandler", jsonParser, function (request, response) {
+  expressServer.post("/ccavResponseHandler", jsonParser, function (request, response) {
     postRes(request, response);
   });
 
-  server.post("/sendReturnFiledSms", jsonParser, async function (request, response) {
+  expressServer.post("/sendReturnFiledSms", jsonParser, async function (request, response) {
     await sendReturnFiledSms(request, response);
   });
 
-  server.all("/{*splat}", (req, res) => {
+  expressServer.all("/{*splat}", (req, res) => {
     return handle(req, res);
   });
 
-  server.listen(port, (err) => {
+  httpServer.listen(port, (err) => {
     if (err) {
       console.error("Failed to start server:", err);
       throw err;
@@ -83,23 +121,6 @@ app.prepare().then(() => {
     //   }
     // });
   });
-
-  // createServer((req, res) => {
-  //   const parsedUrl = parse(req.url, true);
-  //   if (parsedUrl.pathname === "/sbiepay") {
-  //     // your SBI logic here
-
-  //   } else if (parsedUrl.pathname === "/payment/success") {
-  //     const transactionData = req.body;
-  //     res.render("success_page", { data: transactionData });
-  //   } else if (parsedUrl.pathname === "/payment/fail") {
-  //     const transactionData = req.body;
-  //     res.render("fail_page", { data: transactionData });
-  //   } else {
-  //     handle(req, res, parsedUrl);
-  //   }
-  //   // handle(req, res, parsedUrl);
-  // }).listen(port);
 
   console.log(
     `> Server listening at http://localhost:${port} as ${

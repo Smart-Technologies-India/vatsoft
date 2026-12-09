@@ -7,6 +7,7 @@ import { toast } from "react-toastify";
 import { useEffect, useRef, useState } from "react";
 import ServerTime from "@/action/servertime";
 import { GroupedDailyPurchase } from "@/action/stock/getuserdailypurchase";
+import { useProgressSocket } from "@/hooks/useProgressSocket";
 
 interface ConvertToDvat30Props {
   dvatdata: dvat04;
@@ -27,6 +28,7 @@ const ConvertToDvat30 = (props: ConvertToDvat30Props) => {
   const [isPurchaseConfirmed, setIsPurchaseConfirmed] = useState(false);
   const [isFinalizingPurchase, setIsFinalizingPurchase] =
     useState<boolean>(false);
+  const [sessionId, setSessionId] = useState<string | null>(null);
   const [finalizeProgress, setFinalizeProgress] = useState<{
     total: number;
     processed: number;
@@ -38,9 +40,17 @@ const ConvertToDvat30 = (props: ConvertToDvat30Props) => {
     percent: 0,
     statusText: "Waiting...",
   });
+  const { progress: socketProgress } = useProgressSocket(sessionId);
   const finalizePollingRef = useRef<ReturnType<typeof setInterval> | null>(
     null,
   );
+
+  // Update progress when socket emits
+  useEffect(() => {
+    if (socketProgress) {
+      setFinalizeProgress(socketProgress);
+    }
+  }, [socketProgress]);
 
   const formatEligibilityDate = (date: Date): string => {
     const day = String(date.getDate()).padStart(2, "0");
@@ -109,6 +119,10 @@ const ConvertToDvat30 = (props: ConvertToDvat30Props) => {
       return toast.error(eligibility.message);
     }
 
+    // Generate unique session ID for this process (timestamp + random)
+    const newSessionId = `dvat30a-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+    setSessionId(newSessionId);
+
     const baselineProgressResponse = await GetDvat30AProgress({
       dvatid: dvatdata.id,
       startDate: dateFilter.startDate,
@@ -139,54 +153,32 @@ const ConvertToDvat30 = (props: ConvertToDvat30Props) => {
     setIsFinalizingPurchase(true);
 
     try {
-      if (pendingAtStart > 0) {
-        finalizePollingRef.current = setInterval(async () => {
-          const pollResponse = await GetDvat30AProgress({
-            dvatid: dvatdata.id,
-            startDate: dateFilter.startDate,
-            endDate: dateFilter.endDate,
-          });
-
-          if (!pollResponse.status || !pollResponse.data) {
-            return;
-          }
-
-          const processed = Math.max(
-            0,
-            pollResponse.data.convertedInRange - baselineConverted,
-          );
-          const boundedProcessed = Math.min(pendingAtStart, processed);
-          const percent = Math.min(
-            100,
-            Math.floor((boundedProcessed / pendingAtStart) * 100),
-          );
-
-          setFinalizeProgress({
-            total: pendingAtStart,
-            processed: boundedProcessed,
-            percent,
-            statusText: `Processing ${boundedProcessed} of ${pendingAtStart} rows...`,
-          });
-        }, 1500);
-      }
-
       const response = await ConvertDvat30A({
         dvatid: dvatdata.id,
         startDate: dateFilter.startDate,
         endDate: dateFilter.endDate,
+        sessionId: newSessionId,
       });
 
       if (response.status && response.data) {
-        if (pendingAtStart > 0) {
-          setFinalizeProgress({
-            total: pendingAtStart,
-            processed: pendingAtStart,
-            percent: 100,
-            statusText: "Upload completed successfully.",
-          });
-        }
+        // Update progress to 100% when complete
+        setTimeout(() => {
+          if (pendingAtStart > 0) {
+            setFinalizeProgress({
+              total: pendingAtStart,
+              processed: pendingAtStart,
+              percent: 100,
+              statusText: "Upload completed successfully.",
+            });
+          }
+        }, 500);
+        
         toast.success(response.message);
-        setIsModalOpen(false);
+        
+        // Close modal after a short delay so user can see 100%
+        setTimeout(() => {
+          setIsModalOpen(false);
+        }, 1500);
       } else {
         toast.error(response.message);
       }
@@ -196,6 +188,7 @@ const ConvertToDvat30 = (props: ConvertToDvat30Props) => {
         finalizePollingRef.current = null;
       }
       setIsFinalizingPurchase(false);
+      setSessionId(null);
       router.refresh();
     }
   };
@@ -275,27 +268,69 @@ const ConvertToDvat30 = (props: ConvertToDvat30Props) => {
           </div>
 
           {isFinalizingPurchase && (
-            <div className="mt-2 p-3 bg-amber-50 border border-amber-200 rounded">
-              <p className="text-sm font-medium text-amber-800">
-                Finalization in progress...
-              </p>
-              <p className="text-xs text-amber-700 mt-1">
-                Uploading and updating records in chunks. Do not close or
-                refresh this page.
-              </p>
-              <div className="mt-3 rounded border border-amber-200 bg-white p-2.5 text-xs text-slate-700">
-                <p>Status: {finalizeProgress.statusText}</p>
-                <p>
-                  Uploaded: {finalizeProgress.processed} /{" "}
-                  {finalizeProgress.total}
-                </p>
-                <div className="mt-2 h-2 w-full overflow-hidden rounded bg-slate-200">
-                  <div
-                    className="h-full bg-blue-500 transition-all"
-                    style={{ width: `${finalizeProgress.percent}%` }}
-                  />
+            <div className="mt-4 p-4 bg-gradient-to-br from-blue-50 to-indigo-50 border border-blue-200 rounded-lg shadow-sm">
+              <div className="flex items-center justify-between mb-3">
+                <div className="flex items-center gap-2">
+                  <div className="animate-spin">
+                    <svg className="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                    </svg>
+                  </div>
+                  <p className="text-sm font-semibold text-indigo-900">
+                    Processing Purchase Data...
+                  </p>
                 </div>
-                <p className="mt-1">Progress: {finalizeProgress.percent}%</p>
+                <span className="text-xs font-medium text-indigo-700 bg-indigo-100 px-2.5 py-1 rounded-full">
+                  Live Update
+                </span>
+              </div>
+
+              <p className="text-xs text-indigo-700 mb-3 font-medium">
+                ⚠️ Do not close or refresh this page. Processing is in progress.
+              </p>
+
+              {/* Modern Progress Bar */}
+              <div className="mb-4">
+                <div className="flex justify-between items-center mb-2">
+                  <span className="text-xs font-medium text-gray-700">
+                    {finalizeProgress.statusText}
+                  </span>
+                  <span className="text-sm font-bold text-indigo-600">
+                    {finalizeProgress.percent}%
+                  </span>
+                </div>
+                <div className="relative w-full h-3 bg-gradient-to-r from-gray-200 to-gray-300 rounded-full overflow-hidden shadow-inner">
+                  <div
+                    className="h-full bg-gradient-to-r from-indigo-500 via-blue-500 to-cyan-500 rounded-full transition-all duration-300 ease-out shadow-lg"
+                    style={{ width: `${finalizeProgress.percent}%` }}
+                  >
+                    <div className="absolute inset-0 opacity-50 animate-pulse" />
+                  </div>
+                </div>
+              </div>
+
+              {/* Stats Grid */}
+              <div className="grid grid-cols-3 gap-2 mb-3">
+                <div className="bg-white rounded-lg p-2.5 border border-blue-100">
+                  <p className="text-xs text-gray-600">Total Records</p>
+                  <p className="text-lg font-bold text-indigo-600">{finalizeProgress.total}</p>
+                </div>
+                <div className="bg-white rounded-lg p-2.5 border border-green-100">
+                  <p className="text-xs text-gray-600">Processed</p>
+                  <p className="text-lg font-bold text-green-600">{finalizeProgress.processed}</p>
+                </div>
+                <div className="bg-white rounded-lg p-2.5 border border-orange-100">
+                  <p className="text-xs text-gray-600">Remaining</p>
+                  <p className="text-lg font-bold text-orange-600">{finalizeProgress.total - finalizeProgress.processed}</p>
+                </div>
+              </div>
+
+              {/* Info Box */}
+              <div className="bg-white rounded-lg p-3 border border-blue-100 text-xs text-gray-700 space-y-1">
+                <p>📊 <span className="font-semibold">Processing Info:</span></p>
+                <p>• Records are processed in batches of 100</p>
+                <p>• Real-time progress updates via WebSocket connection</p>
+                <p>• Large datasets (10,000+) may take 2-4 minutes</p>
               </div>
             </div>
           )}

@@ -405,6 +405,9 @@ const BulkDailySaleManufacturer = async (
                   failedCount++;
                   continue;
                 }
+                const purchase_is_local =
+                  seller_dvat.tinNumber.startsWith("25") ||
+                  seller_dvat.tinNumber.startsWith("26");
 
                 await tx.daily_purchase.create({
                   data: {
@@ -423,11 +426,9 @@ const BulkDailySaleManufacturer = async (
                       seller_dvat.tinNumber.startsWith("26")
                     ),
                     createdById: currentUserId,
-                    is_local:
-                      seller_dvat.tinNumber.startsWith("25") ||
-                      seller_dvat.tinNumber.startsWith("26"),
+                    is_local: purchase_is_local,
                     urn_number: ref_no,
-                    payment_status: ispaid ? "PAID" : "DUE",
+                    payment_status: purchase_is_local && !ispaid ? "DUE" : "PAID",
                   },
                 });
               }

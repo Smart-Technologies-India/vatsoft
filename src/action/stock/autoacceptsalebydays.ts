@@ -12,7 +12,9 @@ interface AutoAcceptSaleByDaysPayload {
 
 const AutoAcceptSaleByDays = async (
   payload: AutoAcceptSaleByDaysPayload,
-): Promise<ApiResponseType<{ acceptedCount: number; pendingCount: number }>> => {
+): Promise<
+  ApiResponseType<{ acceptedCount: number; pendingCount: number }>
+> => {
   const functionname: string = AutoAcceptSaleByDays.name;
 
   try {
@@ -47,8 +49,6 @@ const AutoAcceptSaleByDays = async (
       },
     });
 
-    console.log("Pending sales:", pendingSales);
-
     if (pendingSales.length === 0) {
       return createResponse({
         message: "No pending sales found.",
@@ -58,10 +58,7 @@ const AutoAcceptSaleByDays = async (
     }
 
     // Group by invoice_number, invoice_date, and seller_tin_number (trade name)
-    const groupedSales = new Map<
-      string,
-      Array<(typeof pendingSales)[0]>
-    >();
+    const groupedSales = new Map<string, Array<(typeof pendingSales)[0]>>();
 
     pendingSales.forEach((sale) => {
       const groupKey = `${sale.invoice_number}|${sale.invoice_date.toISOString().split("T")[0]}|${sale.seller_tin_numberId}`;

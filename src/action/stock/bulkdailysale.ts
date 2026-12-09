@@ -408,6 +408,10 @@ const BulkDailySale = async (
                   continue;
                 }
 
+                const purchase_is_local =
+                  seller_dvat.tinNumber.startsWith("25") ||
+                  seller_dvat.tinNumber.startsWith("26");
+
                 await tx.daily_purchase.create({
                   data: {
                     dvat04Id: userstock.id,
@@ -425,12 +429,11 @@ const BulkDailySale = async (
                       seller_dvat.tinNumber.startsWith("26")
                     ),
                     createdById: currentUserId,
-                    is_local:
-                      seller_dvat.tinNumber.startsWith("25") ||
-                      seller_dvat.tinNumber.startsWith("26"),
+                    is_local: purchase_is_local,
                     urn_number: ref_no,
-                    payment_status:
-                      entry.invoice_date < new Date("2026-11-01")
+                    payment_status: !purchase_is_local
+                      ? "PAID"
+                      : entry.invoice_date < new Date("2026-11-01")
                         ? "PAID"
                         : "DUE",
                   },

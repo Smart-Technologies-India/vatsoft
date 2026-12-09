@@ -52,6 +52,9 @@ export default async function CreateDailyPurchaseAfterAccept(
       throw new Error("Seller TIN not found.");
     }
 
+    const purchase_is_local =
+      sellerTin.tin_number.startsWith("25") ||
+      sellerTin.tin_number.startsWith("26");
     // Create the daily purchase record (always create new, don't merge with existing)
     const dailyPurchase = await prisma.daily_purchase.create({
       data: {
@@ -67,8 +70,7 @@ export default async function CreateDailyPurchaseAfterAccept(
         vatamount: input.vatamount,
         is_dvat_30a: false,
         createdById: userId,
-        is_local: sellerTin.tin_number.startsWith("25") ||
-          sellerTin.tin_number.startsWith("26"),
+        is_local: purchase_is_local,
         payment_status: "PAID",
       },
       include: {

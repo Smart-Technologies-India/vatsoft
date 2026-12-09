@@ -258,6 +258,9 @@ const CreateDailySaleManufacturer = async (
           if (!saller_response) {
             throw new Error("Seller TIN number not found.");
           }
+          const purchase_is_local =
+            seller_dvat.tinNumber.startsWith("25") ||
+            seller_dvat.tinNumber.startsWith("26");
 
           const create_response = await prisma.daily_purchase.create({
             data: {
@@ -276,11 +279,9 @@ const CreateDailySaleManufacturer = async (
                 seller_dvat.tinNumber.startsWith("26")
               ),
               createdById: currentUserId,
-              is_local:
-                seller_dvat.tinNumber.startsWith("25") ||
-                seller_dvat.tinNumber.startsWith("26"),
+              is_local: purchase_is_local,
               urn_number: ref_no,
-              payment_status: ispaid ? "PAID" : "DUE",
+              payment_status: purchase_is_local && !ispaid ? "DUE" : "PAID",
             },
           });
 

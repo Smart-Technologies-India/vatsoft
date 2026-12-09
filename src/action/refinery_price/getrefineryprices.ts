@@ -34,7 +34,7 @@ export type GetRefineryPricesResult = {
 };
 
 const UNIT_LABEL = "INR / litre";
-const ALLOWED_COMMODITY_IDS = [1, 2, 748, 749];
+const ALLOWED_COMMODITY_IDS = [1, 2, 748, 749, 2589];
 
 const getLast7Days = (): Date[] => {
   const today = new Date();

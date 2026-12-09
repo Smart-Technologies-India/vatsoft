@@ -3,6 +3,7 @@ interface ConvertDvat30APayload {
   dvatid: number;
   startDate?: string;
   endDate?: string;
+  sessionId?: string;
 }
 
 import { errorToString } from "@/utils/methods";
@@ -25,6 +26,7 @@ import {
 import { getCurrentUserId, getCurrentDvatId } from "@/lib/auth";
 import prisma from "../../../prisma/database";
 import { customAlphabet } from "nanoid";
+import { updateProgress, autoCleanupProgress } from "@/lib/progressSocket";
 
 const ConvertDvat30A = async (
   payload: ConvertDvat30APayload,
@@ -309,8 +311,19 @@ const ConvertDvat30A = async (
     const totalRows = data_to_create.length;
     const totalChunks = Math.ceil(totalRows / chunkSize);
 
+    // Send initial progress update
+    if (payload.sessionId) {
+      updateProgress(payload.sessionId, {
+        total: totalRows,
+        processed: 0,
+        percent: 0,
+        statusText: `Initializing processing for ${totalRows} rows in ${totalChunks} batches...`,
+      });
+    }
+
     for (let start = 0; start < totalRows; start += chunkSize) {
       const chunkRows = data_to_create.slice(start, start + chunkSize);
+      const chunkIndex = Math.floor(start / chunkSize) + 1;
 
       await prisma.$transaction(async (tx) => {
         if (!candidateRows[0].dvat04.compositionScheme) {
@@ -423,9 +436,26 @@ const ConvertDvat30A = async (
           throw new Error("Unable to update one or more purchase rows.");
         }
       });
+
+      // Emit progress update
+      if (payload.sessionId) {
+        const processed = Math.min(start + chunkSize, totalRows);
+        const percent = Math.round((processed / totalRows) * 100);
+        updateProgress(payload.sessionId, {
+          total: totalRows,
+          processed,
+          percent,
+          statusText: `Processing batch ${chunkIndex} of ${totalChunks}...`,
+        });
+      }
     }
 
     returnInvoiceResult = returnInvoice;
+
+    // Schedule progress cleanup
+    if (payload.sessionId) {
+      autoCleanupProgress(payload.sessionId);
+    }
 
     return createResponse({
       message: `Convert to DVAT 30/30 A Completed. Processed ${totalRows} purchase row(s) in ${totalChunks} batch(es) of ${chunkSize}.`,

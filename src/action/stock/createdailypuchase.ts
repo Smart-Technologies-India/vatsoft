@@ -78,7 +78,9 @@ const CreateDailyPurchase = async (
       if (!seller_tin_number) {
         throw new Error("Seller TIN number not found.");
       }
-      console.log(payload);
+      const purchase_is_local =
+        seller_tin_number.tin_number.startsWith("25") ||
+        seller_tin_number.tin_number.startsWith("26");
 
       const commodity_master = await prisma.daily_purchase.create({
         data: {
@@ -94,9 +96,7 @@ const CreateDailyPurchase = async (
           vatamount: payload.vatamount,
           is_dvat_30a: false,
           createdById: currentUserId,
-          is_local:
-            seller_tin_number.tin_number.startsWith("25") ||
-            seller_tin_number.tin_number.startsWith("26"),
+          is_local: purchase_is_local,
           is_against_cform: payload.against_cfrom,
           is_against_fform: payload.is_against_fform ?? false,
           is_against_hform: payload.is_against_hform ?? false,
@@ -105,7 +105,9 @@ const CreateDailyPurchase = async (
           is_export: payload.is_export ?? false,
           is_accept: payload.is_accept ?? false,
           urn_number: ref_no,
-          payment_status: payload.payment_status ?? PURCHASE_STATUS.DUE,
+          payment_status: !purchase_is_local
+            ? "PAID"
+            : (payload.payment_status ?? PURCHASE_STATUS.DUE),
         },
         include: {
           seller_tin_number: true,
