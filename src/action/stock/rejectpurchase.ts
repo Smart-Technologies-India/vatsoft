@@ -120,19 +120,19 @@ const RejectPurchase = async (
           });
         }
 
-        const {
-          id: saleId,
-          createdById: saleCreatedById,
-          ...saleAuditData
-        } = linkedSale;
-        await tx.edit_sale.create({
-          data: {
-            saleId,
-            is_delete: true,
-            createdById: currentUserId,
-            ...saleAuditData,
-          },
-        });
+        // const {
+        //   id: saleId,
+        //   createdById: saleCreatedById,
+        //   ...saleAuditData
+        // } = linkedSale;
+        // await tx.edit_sale.create({
+        //   data: {
+        //     saleId,
+        //     is_delete: true,
+        //     createdById: currentUserId,
+        //     ...saleAuditData,
+        //   },
+        // });
 
         if (linkedSale.urn_number) {
           await tx.returns_entry.updateMany({
@@ -161,20 +161,20 @@ const RejectPurchase = async (
         });
       }
 
-      const {
-        id: purchaseId,
-        createdById: purchaseCreatedById,
-        ...purchaseAuditData
-      } = purchase;
+      // const {
+      //   id: purchaseId,
+      //   createdById: purchaseCreatedById,
+      //   ...purchaseAuditData
+      // } = purchase;
 
-      await tx.edit_purchase.create({
-        data: {
-          purchaseId,
-          is_delete: true,
-          createdById: currentUserId,
-          ...purchaseAuditData,
-        },
-      });
+      // await tx.edit_purchase.create({
+      //   data: {
+      //     purchaseId,
+      //     is_delete: true,
+      //     createdById: currentUserId,
+      //     ...purchaseAuditData,
+      //   },
+      // });
 
       if (purchase.urn_number) {
         await tx.returns_entry.updateMany({

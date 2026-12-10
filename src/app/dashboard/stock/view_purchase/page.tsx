@@ -2255,6 +2255,9 @@ const DocumentWiseDetails = () => {
                                     </button>
                                   )}
                                   {group.count === 1 &&
+                                    group.records.some(
+                                      (val) => !val.is_accept,
+                                    ) &&
                                     !(
                                       group.seller_tin_number.tin_number.startsWith(
                                         "25",
