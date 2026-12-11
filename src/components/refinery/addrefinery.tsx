@@ -40,7 +40,7 @@ type AddRefineryProps = {
   onCreated?: (saleIds: number[]) => void;
 };
 
-const ALLOWED_COMMODITY_IDS = [1, 2, 748, 749];
+const ALLOWED_COMMODITY_IDS = [1, 2, 748, 749, 2589];
 
 const toDateTimeLocalValue = (date: Date): string => {
   const pad = (value: number) => value.toString().padStart(2, "0");

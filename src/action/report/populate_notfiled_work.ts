@@ -178,7 +178,7 @@ const PopulateNotfiledWork =
             let vatRate = 0.2; // Default 20%
 
             // If commodity id = 1 or 748: 12.75%
-            if (commodityId === 1 || commodityId === 748) {
+            if (commodityId === 1 || commodityId === 748 || commodityId === 2589) {
               vatRate = 0.1275;
             }
             // If commodity id = 2 or 749: 12.75%

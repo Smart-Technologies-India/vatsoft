@@ -38,7 +38,6 @@ interface CreateCreditDebitNotePayload {
   creditnote_date: Date;
 }
 
-const ALLOWED_COMMODITY_IDS = [1, 2, 748, 749];
 
 type CreditDebitNoteWithRelations = creditdebitnote & {
   commodity_master: commodity_master;

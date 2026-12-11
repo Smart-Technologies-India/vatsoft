@@ -5,7 +5,7 @@ import { ApiResponseType, createResponse } from "@/models/response";
 import { errorToString } from "@/utils/methods";
 import prisma from "../../../prisma/database";
 
-const ALLOWED_COMMODITY_IDS = [1, 2, 748, 749];
+const ALLOWED_COMMODITY_IDS = [1, 2, 748, 749, 2589];
 
 interface AddRefineryDayPricePayload {
   dvatId: number;

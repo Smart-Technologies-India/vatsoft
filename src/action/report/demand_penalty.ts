@@ -29,7 +29,7 @@ interface DemandPenaltyPayload {
 }
 
 const DemandPenalty = async (
-  payload: DemandPenaltyPayload
+  payload: DemandPenaltyPayload,
 ): Promise<PaginationResponse<Array<ResponseType> | null>> => {
   const functionname: string = DemandPenalty.name;
   try {
@@ -59,7 +59,8 @@ const DemandPenalty = async (
           ...(payload.dealerType && {
             compositionScheme: payload.dealerType === "COMPOSITION",
           }),
-          ...(payload.dept && payload.dept !== "ALL" && { selectOffice: payload.dept }),
+          ...(payload.dept &&
+            payload.dept !== "ALL" && { selectOffice: payload.dept }),
           deletedAt: null,
           deletedBy: null,
         },
@@ -150,12 +151,16 @@ const DemandPenalty = async (
           let vatRate = 0.2; // Default 20%
 
           // If commodity id = 1 or 748: 12.75%
-          if (commodityId === 1 || commodityId === 748) {
+          if (
+            commodityId === 1 ||
+            commodityId === 748 ||
+            commodityId === 2589
+          ) {
             vatRate = 0.1275;
           }
           // If commodity id = 2 or 749: 12.75%
           else if (commodityId === 2 || commodityId === 749) {
-            vatRate = 0.1275;
+            vatRate = 0.135;
           }
 
           totalVatAmount += amount * vatRate;
@@ -174,10 +179,7 @@ const DemandPenalty = async (
 
     // Pagination
     const totalCount = res.length;
-    const paginatedRes = res.slice(
-      payload.skip,
-      payload.skip + payload.take
-    );
+    const paginatedRes = res.slice(payload.skip, payload.skip + payload.take);
 
     return createPaginationResponse({
       data: paginatedRes,

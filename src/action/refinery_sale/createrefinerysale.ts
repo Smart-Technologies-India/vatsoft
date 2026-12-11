@@ -21,7 +21,7 @@ interface CreateRefinerySalePayload {
   allow_existing_invoice?: boolean;
 }
 
-const ALLOWED_COMMODITY_IDS = [1, 2, 748, 749];
+const ALLOWED_COMMODITY_IDS = [1, 2, 748, 749,2589];
 
 type RefinerySaleWithRelations = refinery_sale & {
   commodity_master: commodity_master;

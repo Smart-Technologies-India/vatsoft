@@ -257,7 +257,9 @@ const PurchaseBulk = (props: PurchaseBulkUploadProps) => {
   const parseDateDDMMYYYY = (value: unknown): Date | null => {
     if (value instanceof Date && !Number.isNaN(value.getTime())) {
       // Extract local date components and create UTC date at midnight
-      return new Date(Date.UTC(value.getFullYear(), value.getMonth(), value.getDate()));
+      return new Date(
+        Date.UTC(value.getFullYear(), value.getMonth(), value.getDate()),
+      );
     }
 
     if (typeof value === "number") {
@@ -633,7 +635,7 @@ const PurchaseBulk = (props: PurchaseBulkUploadProps) => {
               // Check maximum date based on commodity
               if (
                 dvatdata?.commodity === "FUEL" &&
-                [1, 2, 748, 749].includes(Number(item_code_raw))
+                [1, 2, 748, 749, 2589].includes(Number(item_code_raw))
               ) {
                 const maxDate = new Date(2026, 5, 30); // June 30, 2026
                 if (invoice_date > maxDate) {

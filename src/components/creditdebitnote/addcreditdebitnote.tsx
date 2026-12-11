@@ -150,7 +150,7 @@ const AddCreditDebitNote = ({
       if (commodityResponse.status && commodityResponse.data) {
         // Filter to only show commodities with IDs 1, 2, 748, 749
         const filteredCommodities = commodityResponse.data.filter((commodity) =>
-          [1, 2, 748, 749].includes(commodity.id),
+          [1, 2, 748, 749, 2589].includes(commodity.id),
         );
         setCommodities(filteredCommodities);
       }
@@ -211,7 +211,6 @@ const AddCreditDebitNote = ({
     }
 
     setIsSubmitting(true);
-
 
     try {
       const payload = {
