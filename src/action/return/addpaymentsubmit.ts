@@ -186,6 +186,13 @@ const AddPaymentSubmit = async (
         currentWalletBalance = newWallet;
       }
 
+      // if(["RESTAURANT","LIQUOR"].includes(updateresponse.dvat04.commodity)){
+
+      //   // const wallet_topup =
+
+
+      // }
+
       const isQuarterlyFiling =
         updateresponse.dvat04.frequencyFilings == "QUARTERLY";
 
