@@ -905,7 +905,7 @@ const ReturnDashboard = () => {
 
           <div className="text-sm flex gap-1 items-center bg-white">
             <Checkbox
-              value={isAccept}
+              checked={isAccept}
               onChange={(value: CheckboxChangeEvent) => {
                 setIsAccept(value.target.checked);
               }}
@@ -1425,10 +1425,18 @@ const ReturnDashboard = () => {
                             Preview for DVAT-17
                           </button>
                         ) : (
-                          !("November" === period &&
+                          // <button
+                          //   onClick={handlePreviewClick}
+                          //   className="py-1 px-4 border text-white text-xs rounded bg-[#162e57]"
+                          // >
+                          //   Preview for DVAT-16
+                          // </button>
+                          !(
+                            "November" === period &&
                             ["RESTAURANT", "LIQUOR"].includes(
                               davtdata?.commodity ?? "",
-                            )) && (
+                            )
+                          ) && (
                             <button
                               onClick={handlePreviewClick}
                               className="py-1 px-4 border text-white text-xs rounded bg-[#162e57]"

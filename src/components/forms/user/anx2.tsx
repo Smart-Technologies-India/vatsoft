@@ -26,7 +26,7 @@ import { toast } from "react-toastify";
 import { annexure2 } from "@prisma/client";
 import { ApiResponseType } from "@/models/response";
 import { Anx2Form, Anx2Schema } from "@/schema/anx2";
-import { Button, Checkbox, Popover } from "antd";
+import { Button, Popover } from "antd";
 import { RabioInput } from "../inputfields/radioinput";
 import GetAnx2ById from "@/action/anx2/getanxbyid";
 import GetAnx2 from "@/action/anx2/getanx2";
@@ -430,7 +430,9 @@ const Anx1 = (props: Anx2ProviderProps) => {
         <button
           onClick={(e) => {
             e.preventDefault();
-            router.push(`/dashboard/new-registration/${encryptURLData(props.dvatid.toString())}/anx1`);
+            router.push(
+              `/dashboard/new-registration/${encryptURLData(props.dvatid.toString())}/anx1`,
+            );
           }}
           className="py-1 rounded-md bg-blue-500 px-4 text-sm text-white mt-2 cursor-pointer"
         >
@@ -442,7 +444,9 @@ const Anx1 = (props: Anx2ProviderProps) => {
             e.preventDefault();
             if (Annexuredata.length === 0)
               return toast.error("Please add Annexure I");
-            router.push(`/dashboard/new-registration/${encryptURLData(props.dvatid.toString())}/anx3`);
+            router.push(
+              `/dashboard/new-registration/${encryptURLData(props.dvatid.toString())}/anx3`,
+            );
           }}
           className="py-1 rounded-md bg-blue-500 px-4 text-sm text-white mt-2 cursor-pointer"
         >

@@ -357,7 +357,7 @@ const Dvat04 = (props: Dvat01ProviderProps) => {
 
         <div className="text-sm flex gap-1 items-center ml-32 -translate-y-7 bg-white absolute px-1 right-2">
           <Checkbox
-            value={isNoPlaces}
+            checked={isNoPlaces}
             onChange={(value: CheckboxChangeEvent) => {
               setNoPlaces(value.target.checked);
 

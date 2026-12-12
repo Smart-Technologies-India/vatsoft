@@ -6,6 +6,7 @@ import DeletePurchase from "@/action/stock/deletepurchase";
 import GetPurchaseDeleteImpact from "@/action/stock/getpurchasedeleteimpact";
 import RejectAllPendingPurchase from "@/action/stock/rejectallpendingpurchase";
 import RejectPurchase from "@/action/stock/rejectpurchase";
+import BulkRejectPurchase from "@/action/stock/bulkrejectpurchase";
 import CheckStockUpdateSnapshot from "@/action/stock/checkstockupdatesnapshot";
 import GetUserDailyPurchase, {
   DailyPurchaseSummary,
@@ -1010,28 +1011,26 @@ const DocumentWiseDetails = () => {
     if (pendingRecords.length === 0) return;
 
     setIsGroupRejectLoading(true);
-    let successCount = 0;
-    let failedCount = 0;
 
-    for (const record of pendingRecords) {
-      const response = await RejectPurchase({ id: record.id });
-      if (response.status && response.data) {
-        successCount += 1;
-      } else {
-        failedCount += 1;
-      }
-    }
+    const response = await BulkRejectPurchase({
+      recordIds: pendingRecords.map((r) => r.id),
+    });
 
     setIsGroupRejectLoading(false);
 
-    if (successCount > 0) {
-      toast.success(`${successCount} record(s) rejected.`);
+    if (response.status && response.data) {
+      const { success, failed } = response.data;
+      if (success > 0) {
+        toast.success(`${success} record(s) rejected.`);
+      }
+      if (failed > 0) {
+        toast.error(`${failed} record(s) could not be rejected.`);
+      }
       await init();
       setIsGroupModalOpen(false);
       setSelectedGroup(null);
-    }
-    if (failedCount > 0) {
-      toast.error(`${failedCount} record(s) could not be rejected.`);
+    } else {
+      toast.error("Failed to reject records.");
     }
   };
 

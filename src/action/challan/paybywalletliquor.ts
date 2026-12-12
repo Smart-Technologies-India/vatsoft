@@ -59,6 +59,7 @@ export const PayByWalletLiquor = async (input: {
     const existingWalletHistory = await prisma.liquor_wallet_history.findFirst({
       where: {
         dvatId: dvatId,
+        sellerId: input.sellerId,
         invoice_number: invoiceNumberForHistory,
         status: "ACTIVE",
         deletedAt: null,

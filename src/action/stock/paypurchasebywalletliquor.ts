@@ -61,11 +61,13 @@ export const PayPurchaseByWalletLiquor = async (input: {
     const is_exist_payment = await prisma.liquor_wallet_history.findFirst({
       where: {
         dvatId: dvatId,
+        sellerId: input.sellerId,
         invoice_number: invoiceNumberForHistory,
         status: "ACTIVE",
         deletedAt: null,
       },
     });
+    console.log(is_exist_payment);
 
     // If data already exists and isAddItem is false, return early without creating/updating
     if (is_exist_payment && !input.isAddItem) {
@@ -220,7 +222,8 @@ export const PayPurchaseByWalletLiquor = async (input: {
       const urnNumbers: string[] = purchaseRecords
         .map((record) => record.urn_number)
         .filter(
-          (val): val is string => val !== null && val !== undefined && val !== "",
+          (val): val is string =>
+            val !== null && val !== undefined && val !== "",
         );
 
       // Update daily_sale based on urn_numbers

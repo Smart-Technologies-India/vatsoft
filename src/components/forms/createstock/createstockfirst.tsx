@@ -243,7 +243,8 @@ const CreateStockData = (props: CreateFirstStockProviderProps) => {
   const handleDuplicateUpdate = () => {
     if (!duplicateProductInfo) return;
 
-    const { existingProductIndex, newQuantity, commodity } = duplicateProductInfo;
+    const { existingProductIndex, newQuantity, commodity } =
+      duplicateProductInfo;
     const updatedStock = [...props.stock];
 
     updatedStock[existingProductIndex] = {
@@ -339,7 +340,7 @@ const CreateStockData = (props: CreateFirstStockProviderProps) => {
       {props.stock.filter((val) => val.id == 1154).length <= 0 && (
         <div className="flex gap-2 mt-2">
           <Checkbox
-            value={isAccept}
+            checked={isAccept}
             onChange={async (value: CheckboxChangeEvent) => {
               setIsAccept(value.target.checked);
 
@@ -429,15 +430,16 @@ const CreateStockData = (props: CreateFirstStockProviderProps) => {
       >
         <div>
           <p>
-            <strong>{duplicateProductInfo?.commodity.product_name}</strong> already
-            exists in the stock list.
+            <strong>{duplicateProductInfo?.commodity.product_name}</strong>{" "}
+            already exists in the stock list.
           </p>
           <p>Do you want to update the quantity?</p>
           <div className="mt-3 p-3 bg-slate-50 rounded">
             <p className="text-sm">
               <strong>Current Quantity:</strong>{" "}
               {duplicateProductInfo
-                ? props.stock[duplicateProductInfo.existingProductIndex]?.quantity
+                ? props.stock[duplicateProductInfo.existingProductIndex]
+                    ?.quantity
                 : "-"}
             </p>
             <p className="text-sm">

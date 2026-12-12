@@ -4,7 +4,7 @@ import { getCurrentUserId, getCurrentDvatId } from "@/lib/auth";
 import { errorToString } from "@/utils/methods";
 import { ApiResponseType, createResponse } from "@/models/response";
 import prisma from "../../../prisma/database";
-import RejectPurchase from "./rejectpurchase";
+import BulkRejectPurchase from "./bulkrejectpurchase";
 
 interface RejectAllPendingPurchasePayload {
   dvatid: number;
@@ -64,19 +64,10 @@ const RejectAllPendingPurchase = async (
       });
     }
 
-    let success = 0;
-    let failed = 0;
+    const recordIds = pendingEntries.map((entry) => entry.id);
+    const result = await BulkRejectPurchase({ recordIds });
 
-    for (const entry of pendingEntries) {
-      const rejectResponse = await RejectPurchase({ id: entry.id });
-      if (rejectResponse.status && rejectResponse.data) {
-        success += 1;
-      } else {
-        failed += 1;
-      }
-    }
-
-    if (success === 0 && failed > 0) {
+    if (!result.status || !result.data) {
       return createResponse({
         message: "Unable to reject pending purchase records.",
         functionname,
@@ -86,11 +77,7 @@ const RejectAllPendingPurchase = async (
     return createResponse({
       message: "Pending purchase records rejected successfully.",
       functionname,
-      data: {
-        total: pendingEntries.length,
-        success,
-        failed,
-      },
+      data: result.data,
     });
   } catch (e) {
     return createResponse({
@@ -101,3 +88,4 @@ const RejectAllPendingPurchase = async (
 };
 
 export default RejectAllPendingPurchase;
+
