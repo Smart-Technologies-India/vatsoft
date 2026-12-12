@@ -1426,7 +1426,7 @@ const ReturnDashboard = () => {
                           </button>
                         ) : (
                           !("November" === period &&
-                            ["RESTAURENT", "LIQUOR"].includes(
+                            ["RESTAURANT", "LIQUOR"].includes(
                               davtdata?.commodity ?? "",
                             )) && (
                             <button
