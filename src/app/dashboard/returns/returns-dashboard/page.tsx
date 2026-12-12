@@ -1425,9 +1425,10 @@ const ReturnDashboard = () => {
                             Preview for DVAT-17
                           </button>
                         ) : (
-                          !["RESTAURENT", "LIQUOR"].includes(
-                            davtdata?.commodity ?? "",
-                          ) && (
+                          !("November" === period &&
+                            ["RESTAURENT", "LIQUOR"].includes(
+                              davtdata?.commodity ?? "",
+                            )) && (
                             <button
                               onClick={handlePreviewClick}
                               className="py-1 px-4 border text-white text-xs rounded bg-[#162e57]"
