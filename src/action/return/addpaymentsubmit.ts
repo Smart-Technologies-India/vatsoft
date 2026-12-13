@@ -19,6 +19,8 @@ interface AddPaymentSubmitPayload {
   pending_cash?: string;
   tax_credit: string;
   balance_forward: string;
+  paid_challans: string;
+  shortfall: string;
 }
 
 const AddPaymentSubmit = async (
@@ -98,6 +100,7 @@ const AddPaymentSubmit = async (
           dvat04: true,
         },
       });
+
       if (!updateresponse) {
         throw new Error("Something went wrong! Unable to update");
       }
@@ -123,7 +126,6 @@ const AddPaymentSubmit = async (
           throw new Error("Something went wrong! Unable to update wallet");
         }
 
-        // Create liquor_wallet_history entry if tax_credit is more than 0
         const liquorWalletHistory = await prisma.liquor_wallet_history.create({
           data: {
             sellerId: 1,
@@ -186,12 +188,141 @@ const AddPaymentSubmit = async (
         currentWalletBalance = newWallet;
       }
 
-      // if(["RESTAURANT","LIQUOR"].includes(updateresponse.dvat04.commodity)){
+      if (
+        ["RESTAURANT", "LIQUOR"].includes(
+          updateresponse.dvat04.commodity ?? "",
+        ) &&
+        updateresponse.month == "November" &&
+        updateresponse.year == "2026"
+      ) {
+        const paid_challans = parseFloat(payload.paid_challans ?? "0");
 
-      //   // const wallet_topup =
+        // Get previous month and year
+        const currentMonthIndex = getMonthIndex(updateresponse.month ?? "");
+        let previousMonthIndex = currentMonthIndex - 1;
+        let previousYear = updateresponse.year;
 
+        if (previousMonthIndex < 0) {
+          previousMonthIndex = 11; // December
+          previousYear = (parseFloat(updateresponse.year) - 1).toString();
+        }
 
-      // }
+        const monthNames = [
+          "January",
+          "February",
+          "March",
+          "April",
+          "May",
+          "June",
+          "July",
+          "August",
+          "September",
+          "October",
+          "November",
+          "December",
+        ];
+        const previousMonth = monthNames[previousMonthIndex];
+
+        // Get last month's return
+        const lastMonthReturn = await prisma.returns_01.findFirst({
+          where: {
+            dvat04Id: updateresponse.dvat04Id,
+            month: previousMonth,
+            year: previousYear,
+            deletedAt: null,
+            deletedById: null,
+            status: "PAID",
+            OR: [
+              {
+                return_type: "REVISED",
+              },
+              {
+                return_type: "ORIGINAL",
+              },
+            ],
+          },
+        });
+
+        const last_month_cash_payment = lastMonthReturn
+          ? parseFloat(lastMonthReturn.cash_payment ?? "0")
+          : 0;
+        const last_month_pending_payment = lastMonthReturn
+          ? parseFloat(lastMonthReturn.pending_payment ?? "0")
+          : 0;
+        const carry_forward =
+          last_month_cash_payment + last_month_pending_payment;
+
+        const shortfall =
+          parseFloat(payload.shortfall ?? "0") - paid_challans - carry_forward;
+
+        const liquor_wallet_history =
+          await prisma.liquor_wallet_history.findMany({
+            where: {
+              dvatId: updateresponse.dvat04Id,
+              deletedAt: null,
+              type: "DEBIT",
+            },
+          });
+        const wallet_paid_amount = liquor_wallet_history.reduce(
+          (total, entry) => total + parseFloat(entry.amount ?? "0"),
+          0,
+        );
+
+        const final =
+          wallet_paid_amount - shortfall - paid_challans - carry_forward;
+
+        if (final !== 0) {
+          const currentWalletBalance = parseFloat(
+            updateresponse.dvat04.wallet ?? "0",
+          );
+          let newWalletBalance: number;
+          let transactionType: "DEBIT" | "CREDIT";
+
+          if (final < 0) {
+            // Negative: debit from wallet
+            transactionType = "DEBIT";
+            newWalletBalance = currentWalletBalance - Math.abs(final);
+          } else {
+            // Positive: credit to wallet
+            transactionType = "CREDIT";
+            newWalletBalance = currentWalletBalance + final;
+          }
+
+          // Update wallet balance
+          const dvat_response = await prisma.dvat04.update({
+            where: {
+              id: updateresponse.dvat04Id,
+            },
+            data: {
+              wallet: newWalletBalance.toFixed(2),
+            },
+          });
+          if (!dvat_response) {
+            throw new Error("Something went wrong! Unable to update wallet");
+          }
+
+          // Create wallet history entry
+          const liquor_wallet_history =
+            await prisma.liquor_wallet_history.create({
+              data: {
+                dvatId: updateresponse.dvat04Id,
+                amount: Math.abs(final).toFixed(2),
+                type: transactionType,
+                sellerId: 1,
+                status: "ACTIVE",
+                old_wallet: currentWalletBalance.toFixed(2),
+                new_wallet: newWalletBalance.toFixed(2),
+                invoice_number: `RETURN-${updateresponse.id}-${updateresponse.month}`,
+              },
+            });
+
+          if (!liquor_wallet_history) {
+            throw new Error(
+              "Something went wrong! Unable to create liquor wallet history",
+            );
+          }
+        }
+      }
 
       const isQuarterlyFiling =
         updateresponse.dvat04.frequencyFilings == "QUARTERLY";

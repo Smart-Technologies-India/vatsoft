@@ -419,8 +419,8 @@ export class R5Turnover extends CreditDebit {
       this.getCreditNote().decrease -
       this.getDebitNote().decrease -
       this.getGoodsReturnsNote().decrease +
-      this.lastmonthdue +
-      this.total()
+      this.lastmonthdue 
+      // this.total()
     );
   };
 

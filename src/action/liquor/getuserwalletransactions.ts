@@ -4,9 +4,21 @@ import { getCurrentDvatId } from "@/lib/auth";
 import { ApiResponseType, createResponse } from "@/models/response";
 import prisma from "../../../prisma/database";
 import { errorToString } from "@/utils/methods";
-import { liquor_wallet_history, dvat04 } from "@prisma/client";
+import { liquor_wallet_history } from "@prisma/client";
 
-export interface UserLiquorWalletTransactionWithRelations extends liquor_wallet_history {
+export interface UserLiquorWalletTransactionWithRelations {
+  id: number;
+  dvatId: number;
+  sellerId: number;
+  old_wallet: string;
+  new_wallet: string;
+  amount: string;
+  invoice_number: string;
+  type: liquor_wallet_history["type"];
+  status: liquor_wallet_history["status"];
+  createdAt: Date;
+  updatedAt: Date;
+  deletedAt: Date | null;
   seller?: any;
 }
 

@@ -3,6 +3,7 @@ import AcceptSaleWithoutDvat from "@/action/stock/acceptsalewithoutdvat";
 import AcceptSaleForPendingProcess from "@/action/stock/acceptsaleforpendingprocess";
 import AutoAcceptSaleByDays from "@/action/stock/autoacceptsalebydays";
 import DeleteSaleItem from "@/action/stock/deletesaleitem";
+import DeleteSaleForRestaurantLiquor from "@/action/stock/deletesaleforrestaurantliquor";
 import UpdateInvoiceNumber from "@/action/stock/updateinvoicenumber";
 import { PayByWalletLiquor } from "@/action/challan/paybywalletliquor";
 import {
@@ -179,6 +180,12 @@ const DocumentWiseDetails = () => {
   const [isGroupModalOpen, setIsGroupModalOpen] = useState(false);
   const [isSingleAcceptLoading, setIsSingleAcceptLoading] =
     useState<boolean>(false);
+
+  const [isDeleteLoading, setIsDeleteLoading] = useState<boolean>(false);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [itemsToDeleteGroup, setItemsToDeleteGroup] =
+    useState<GroupedDailySale | null>(null);
+  const [itemsToDelete, setItemsToDelete] = useState<any[]>([]);
 
   const {
     isWalletPaymentLoading,
@@ -523,6 +530,60 @@ const DocumentWiseDetails = () => {
     } finally {
       setIsSingleAcceptLoading(false);
     }
+  };
+
+
+  const handleDeleteRestaurantLiquorItems = async (
+    group: GroupedDailySale,
+  ) => {
+    const itemsForDelete = group.records.filter(
+      (record) => !record.is_accept,
+    );
+
+    if (itemsForDelete.length === 0) {
+      toast.info(
+        "No items available for deletion in this group.",
+      );
+      return;
+    }
+
+    setItemsToDelete(itemsForDelete);
+    setItemsToDeleteGroup(group);
+    setIsDeleteModalOpen(true);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!itemsToDeleteGroup) return;
+
+    setIsDeleteLoading(true);
+    try {
+      const response = await DeleteSaleForRestaurantLiquor({
+        ids: itemsToDelete.map((r) => r.id),
+      });
+
+      if (!response.status) {
+        toast.error(response.message || "Failed to delete items.");
+        return;
+      }
+
+      toast.success(response.message);
+      setIsDeleteModalOpen(false);
+      setItemsToDelete([]);
+      setItemsToDeleteGroup(null);
+      await init();
+      handelClose(dailySale.indexOf(itemsToDeleteGroup));
+    } catch (error) {
+      toast.error("An error occurred while deleting items.");
+    } finally {
+      setIsDeleteLoading(false);
+    }
+  };
+
+  const handleCancelDelete = () => {
+    setIsDeleteModalOpen(false);
+    setItemsToDelete([]);
+    setItemsToDeleteGroup(null);
+    setIsDeleteLoading(false);
   };
 
   const handlePayVat = async () => {
@@ -1830,6 +1891,24 @@ const DocumentWiseDetails = () => {
                                     Fill Invoice No.
                                   </button>
                                 ) : null}
+
+                                {(dvatdata?.commodity === "RESTAURANT" ||
+                                  dvatdata?.commodity === "LIQUOR") &&
+                                  group.records.some(
+                                    (record) => !record.is_accept,
+                                  ) && (
+                                  <button
+                                    onClick={async () => {
+                                      await handleDeleteRestaurantLiquorItems(
+                                        group,
+                                      );
+                                    }}
+                                    disabled={isDeleteLoading}
+                                    className="text-sm bg-red-500 hover:bg-red-600 disabled:opacity-50 text-white py-1 px-3 rounded"
+                                  >
+                                    {isDeleteLoading ? "Deleting..." : "Delete"}
+                                  </button>
+                                )}
                               </div>
                             }
                             title="Actions"
@@ -1883,6 +1962,22 @@ const DocumentWiseDetails = () => {
           </div>
         </div>
       </main>
+
+      <Modal
+        title="Delete Sale Items"
+        open={isDeleteModalOpen}
+        onOk={handleConfirmDelete}
+        onCancel={handleCancelDelete}
+        loading={isDeleteLoading}
+        okText="Delete"
+        cancelText="Cancel"
+        okButtonProps={{ danger: true }}
+      >
+        <p>
+          Are you sure you want to delete {itemsToDelete.length} item(s)? This
+          action cannot be undone.
+        </p>
+      </Modal>
     </>
   );
 };

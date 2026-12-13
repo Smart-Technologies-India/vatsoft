@@ -5,7 +5,6 @@ import { encryptURLData, formatDateTime, formateDate } from "@/utils/methods";
 import {
   challan,
   dvat04,
-  DvatType,
   Quarter,
   registration,
   returns_01,
@@ -35,6 +34,7 @@ import AddPaymentSubmit from "@/action/return/addpaymentsubmit";
 import {
   CentralSalesCalculation,
   NetTaxCalculation,
+  R4Turnover,
   R5Turnover,
   TheBalance,
 } from "@/components/dvatreturn/vatcalculation";
@@ -359,6 +359,11 @@ const Dvat16ReturnPreview = () => {
       return01.dvat04.commodity ?? "OTHER",
     );
 
+    const r4Turnover = new R4Turnover(
+      returns_entryData ?? [],
+      parseFloat(lastmonthcash),
+    );
+
     const r5Turnover = new R5Turnover(
       returns_entryData ?? [],
       parseFloat(lastmonthdue),
@@ -456,6 +461,13 @@ const Dvat16ReturnPreview = () => {
             totaltaxamount: submitTotal,
             tax_credit: tax_credit.toFixed(2),
             balance_forward: thebalance.posivite().toFixed(2),
+            paid_challans: paidChallans
+              .reduce(
+                (acc, challan) => acc + parseInt(challan.total_tax_amount),
+                0,
+              )
+              .toFixed(2),
+            shortfall: (r4Turnover.get4_8() - r5Turnover.get5_4()).toFixed(2),
           });
 
           if (!response.status) {
@@ -475,6 +487,8 @@ const Dvat16ReturnPreview = () => {
             totaltaxamount: "0",
             tax_credit: "0",
             balance_forward: "0",
+            paid_challans: "0",
+            shortfall: "0",
           });
 
           if (!response.status) {

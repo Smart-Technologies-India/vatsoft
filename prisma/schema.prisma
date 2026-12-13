@@ -430,6 +430,9 @@ model liquor_wallet_history {
   new_wallet     String
   amount         String            @default("0")
   invoice_number String
+  returns        String?
+  returns_01     returns_01        @relation(fields: [returns_01_id], references: [id])
+  returns_01_id  Int               @default(1)
   status         Status            @default(ACTIVE)
   createdAt      DateTime          @default(now())
   updatedAt      DateTime          @updatedAt
@@ -632,48 +635,51 @@ model tin_number_master {
 }
 
 model returns_01 {
-  id                Int                @id @default(autoincrement())
-  rr_number         String
-  return_type       ReturnType         @default(ORIGINAL)
-  year              String
-  quarter           Quarter            @default(QUARTER1)
-  month             String?
-  dvat04Id          Int
-  filing_datetime   DateTime
-  file_status       Status             @default(ACTIVE)
-  vatamount         String?
-  interest          String?
-  penalty           String?
-  other_charge      String?
-  total_tax_amount  String?
-  transaction_date  DateTime?
-  paymentmode       String?
-  transaction_id    String?
-  bank_name         String?
-  track_id          String?
-  compositionScheme Boolean?           @default(false)
-  is_quarterly      Boolean?           @default(false)
-  remarks           String?
-  status            ReturnStatus       @default(DUE)
-  challan_number    String?
-  pending_payment   String?
-  cash_payment      String?
-  createdAt         DateTime           @default(now())
-  createdById       Int
-  updatedAt         DateTime           @updatedAt
-  updatedById       Int?
-  deletedAt         DateTime?
-  deletedById       Int?
-  order_notice      order_notice[]
-  createdBy         user               @relation("returns_01_createdBy", fields: [createdById], references: [id])
-  deletedBy         user?              @relation("returns_01_deletedBy", fields: [deletedById], references: [id])
-  dvat04            dvat04             @relation(fields: [dvat04Id], references: [id])
-  updatedBy         user?              @relation("returns_01_updatedBy", fields: [updatedById], references: [id])
-  returns_entry     returns_entry[]
-  challans          challan[]
-  interestWorkings  interest_working[]
-  returns01Works    returns_01_work[]
-  walletRefunds     wallet_refund[]
+  id                    Int                     @id @default(autoincrement())
+  rr_number             String
+  return_type           ReturnType              @default(ORIGINAL)
+  year                  String
+  quarter               Quarter                 @default(QUARTER1)
+  month                 String?
+  dvat04Id              Int
+  filing_datetime       DateTime
+  file_status           Status                  @default(ACTIVE)
+  vatamount             String?
+  interest              String?
+  penalty               String?
+  other_charge          String?
+  total_tax_amount      String?
+  transaction_date      DateTime?
+  paymentmode           String?
+  transaction_id        String?
+  bank_name             String?
+  track_id              String?
+  compositionScheme     Boolean?                @default(false)
+  is_quarterly          Boolean?                @default(false)
+  remarks               String?
+  status                ReturnStatus            @default(DUE)
+  challan_number        String?
+  pending_payment       String?
+  cash_payment          String?
+  createdAt             DateTime                @default(now())
+  createdById           Int
+  updatedAt             DateTime                @updatedAt
+  updatedById           Int?
+  deletedAt             DateTime?
+  deletedById           Int?
+  order_notice          order_notice[]
+  createdBy             user                    @relation("returns_01_createdBy", fields: [createdById], references: [id])
+  deletedBy             user?                   @relation("returns_01_deletedBy", fields: [deletedById], references: [id])
+  dvat04                dvat04                  @relation(fields: [dvat04Id], references: [id])
+  updatedBy             user?                   @relation("returns_01_updatedBy", fields: [updatedById], references: [id])
+  returns_entry         returns_entry[]
+  challans              challan[]
+  interestWorkings      interest_working[]
+  returns01Works        returns_01_work[]
+  walletRefunds         wallet_refund[]
+  liquorWalletHistories liquor_wallet_history[]
+  dailySales            daily_sale[]
+  dailyPurchases        daily_purchase[]
 
   @@index([createdById], map: "returns_01_createdById_fkey")
   @@index([deletedById], map: "returns_01_deletedById_fkey")
@@ -1200,6 +1206,8 @@ model daily_sale {
   is_exempt           Boolean           @default(false)
   is_exempt6_2        Boolean           @default(false)
   is_paid             Boolean           @default(false)
+  returns_01          returns_01        @relation(fields: [returns_01_id], references: [id])
+  returns_01_id       Int               @default(1)
   createdAt           DateTime          @default(now())
   createdById         Int
   updatedAt           DateTime          @updatedAt
@@ -1289,6 +1297,8 @@ model daily_purchase {
   is_against_iform    Boolean           @default(false)
   is_against_e1form   Boolean           @default(false)
   payment_status      PURCHASE_STATUS   @default(DUE)
+  returns_01          returns_01        @relation(fields: [returns_01_id], references: [id])
+  returns_01_id       Int               @default(1)
   createdAt           DateTime          @default(now())
   createdById         Int
   updatedAt           DateTime          @updatedAt
