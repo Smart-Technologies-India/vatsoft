@@ -259,6 +259,7 @@ const AddPaymentSubmit = async (
           await prisma.liquor_wallet_history.findMany({
             where: {
               dvatId: updateresponse.dvat04Id,
+              returns: `${updateresponse.dvat04Id}-${updateresponse.month}`,
               deletedAt: null,
               type: "DEBIT",
             },
@@ -270,6 +271,11 @@ const AddPaymentSubmit = async (
 
         const final =
           wallet_paid_amount - shortfall - paid_challans - carry_forward;
+        // console.log("Wallet paid amount:", wallet_paid_amount);
+        // console.log("Shortfall:", shortfall);
+        // console.log("Paid challans:", paid_challans);
+        // console.log("Carry forward:", carry_forward);
+        // console.log("Final amount:", final);
 
         if (final !== 0) {
           const currentWalletBalance = parseFloat(
@@ -277,6 +283,12 @@ const AddPaymentSubmit = async (
           );
           let newWalletBalance: number;
           let transactionType: "DEBIT" | "CREDIT";
+
+          if (currentWalletBalance - Math.abs(final) < 0) {
+            throw new Error(
+              "Wallet balance insufficient for this transaction kindly contact administrator.",
+            );
+          }
 
           if (final < 0) {
             // Negative: debit from wallet
@@ -297,6 +309,7 @@ const AddPaymentSubmit = async (
               wallet: newWalletBalance.toFixed(2),
             },
           });
+          console.log("DVAT response:", dvat_response);
           if (!dvat_response) {
             throw new Error("Something went wrong! Unable to update wallet");
           }
@@ -315,6 +328,7 @@ const AddPaymentSubmit = async (
                 invoice_number: `RETURN-${updateresponse.id}-${updateresponse.month}`,
               },
             });
+          console.log("Liquor wallet history:", liquor_wallet_history);
 
           if (!liquor_wallet_history) {
             throw new Error(
