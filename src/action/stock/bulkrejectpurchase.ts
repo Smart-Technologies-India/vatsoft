@@ -84,9 +84,7 @@ const BulkRejectPurchase = async (
     const batchSize = 5;
     for (let i = 0; i < validRecordIds.length; i += batchSize) {
       const batch = validRecordIds.slice(i, i + batchSize);
-      const batchRecords = validRecords.filter((r) =>
-        batch.includes(r.id),
-      );
+      const batchRecords = validRecords.filter((r) => batch.includes(r.id));
 
       try {
         await prisma.$transaction(
@@ -104,6 +102,13 @@ const BulkRejectPurchase = async (
                   deletedAt: null,
                   deletedById: null,
                   status: "ACTIVE",
+                },
+                select: {
+                  id: true,
+                  urn_number: true,
+                  dvat04Id: true,
+                  commodity_masterId: true,
+                  quantity: true,
                 },
               });
               linkedSales.forEach((sale) => {
@@ -237,10 +242,6 @@ const BulkRejectPurchase = async (
         successCount += batch.length;
       } catch (error) {
         failedCount += batch.length;
-        console.error(
-          `Error processing batch ${i / batchSize + 1}:`,
-          error,
-        );
       }
     }
 
@@ -262,4 +263,3 @@ const BulkRejectPurchase = async (
 };
 
 export default BulkRejectPurchase;
-

@@ -726,11 +726,9 @@ const TrackAppliation = () => {
                         <th className="border border-gray-300 p-2 text-left text-xs font-semibold text-gray-700">
                           Description of Goods
                         </th>
-                        {!hasAnyDescription && (
-                          <th className="border border-gray-300 p-2 text-center text-xs font-semibold text-gray-700">
-                            Action
-                          </th>
-                        )}
+                        <th className="border border-gray-300 p-2 text-center text-xs font-semibold text-gray-700">
+                          Action
+                        </th>
                       </tr>
                     </thead>
                     <tbody>
@@ -771,8 +769,8 @@ const TrackAppliation = () => {
                                   placeholder="Enter description"
                                 />
                               </td>
-                              {!hasAnyDescription && (
-                                <td className="border border-gray-300 p-2 text-center">
+                              <td className="border border-gray-300 p-2 text-center">
+                                {editingEntries[entry.id] && editingEntries[entry.id].trim() !== "" ? (
                                   <Button
                                     type="primary"
                                     size="small"
@@ -783,8 +781,8 @@ const TrackAppliation = () => {
                                   >
                                     Save
                                   </Button>
-                                </td>
-                              )}
+                                ) : null}
+                              </td>
                             </tr>
                           ),
                         );

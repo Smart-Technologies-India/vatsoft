@@ -1812,9 +1812,14 @@ const DocumentWiseDetails = () => {
                                 setToolbarActionsOpen(false);
 
                                 for (const purchase of dailyPurchase) {
+                                 
                                   if (
                                     ["RESTAURANT", "LIQUOR"].includes(
                                       dvatdata?.commodity ?? "",
+                                    ) && purchase.records.some(
+                                      (record) =>
+                                        new Date(record.invoice_date) >
+                                        new Date("2026-10-31"),
                                     )
                                   ) {
                                     if (
