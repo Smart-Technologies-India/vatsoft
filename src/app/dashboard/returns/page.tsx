@@ -123,6 +123,15 @@ const Page = () => {
                   />
                 </>
               )}
+              {["OIDC"].includes(commodity ?? "") && (
+                <>
+                  <DashboardCards
+                    title="Sale Purchase Report"
+                    description="View your sale and purchase reports for VAT records."
+                    link={`/dashboard/returns/sale-purchase-report`}
+                  />
+                </>
+              )}
             </>
           )}
         </div>

@@ -309,7 +309,6 @@ const AddPaymentSubmit = async (
               wallet: newWalletBalance.toFixed(2),
             },
           });
-          console.log("DVAT response:", dvat_response);
           if (!dvat_response) {
             throw new Error("Something went wrong! Unable to update wallet");
           }
@@ -328,7 +327,6 @@ const AddPaymentSubmit = async (
                 invoice_number: `RETURN-${updateresponse.id}-${updateresponse.month}`,
               },
             });
-          console.log("Liquor wallet history:", liquor_wallet_history);
 
           if (!liquor_wallet_history) {
             throw new Error(

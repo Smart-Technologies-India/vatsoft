@@ -72,7 +72,6 @@ export default function DealerMasterPricePage() {
     const response = await GetRefineryPriceLast7Days({
       dvatid: selectedDvatId || undefined,
     });
-    console.log(response);
     if (response.status && response.data) {
       setDealerOptions(response.data.dealerOptions);
       setSelectedDvatId(response.data.selectedDvatId || 0);

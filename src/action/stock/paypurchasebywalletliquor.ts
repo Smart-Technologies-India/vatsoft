@@ -67,7 +67,6 @@ export const PayPurchaseByWalletLiquor = async (input: {
         deletedAt: null,
       },
     });
-    console.log(is_exist_payment);
 
     // If data already exists and isAddItem is false, return early without creating/updating
     if (is_exist_payment && !input.isAddItem) {

@@ -199,137 +199,111 @@ const ShopView = () => {
 
   if (isLoading)
     return (
-      <div className="h-screen w-full grid place-items-center text-3xl text-gray-600 bg-gray-200">
+      <div className="h-screen w-full grid place-items-center text-2xl text-gray-600 bg-gray-50">
         Loading...
       </div>
     );
 
   return (
-    <div className="min-h-screen bg-linear-to-br from-gray-50 via-blue-50 to-indigo-50 p-4">
-      {/* Header Section */}
-      <div className="bg-white rounded-xl shadow-lg border border-gray-200 overflow-hidden mb-6">
-        <div className="bg-linear-to-r from-blue-500 to-indigo-600 px-6 py-4">
-          <div className="flex items-center gap-3">
-            <div className="w-1.5 h-8 bg-white rounded-full"></div>
-            <h1 className="text-2xl font-bold text-white">
-              Pending Returns Overview
-            </h1>
-          </div>
-        </div>
-      </div>
-
-      {/* Details Cards Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-        <div className="bg-white rounded-xl shadow-lg border border-gray-200 overflow-hidden">
-          <div className="bg-linear-to-r from-blue-50 to-indigo-50 px-6 py-4 border-b border-gray-200">
-            <h2 className="text-xl font-semibold text-gray-900">
+    <div className="min-h-screen bg-gray-50 p-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {/* Dealer Details Card */}
+        <div className="bg-white rounded-lg border border-gray-200 shadow-sm">
+          <div className="flex gap-2 px-4 py-3 border-b border-gray-200 bg-gray-50 rounded-t-lg">
+            <p className="text-base font-semibold text-gray-900">
               Dealer Details
-            </h2>
+            </p>
           </div>
 
-          <div className="p-6 space-y-6">
-            <div className="grid grid-cols-2 gap-6">
-              <div className="space-y-1">
-                <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">
-                  TIN Number
-                </p>
-                <p className="text-sm font-semibold text-gray-900">
-                  {dvatData?.tinNumber}
-                </p>
-              </div>
-              <div className="space-y-1">
-                <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">
-                  Applicant Name
-                </p>
-                <p className="text-sm font-semibold text-gray-900">
-                  {user?.firstName}-{user?.lastName}
-                </p>
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-6">
-              <div className="space-y-1">
-                <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">
-                  Trade Name
-                </p>
-                <p className="text-sm font-semibold text-gray-900">
-                  {dvatData?.tradename}
-                </p>
-              </div>
-              <div className="space-y-1">
-                <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">
-                  Constitution of Business
-                </p>
-                <p className="text-sm font-semibold text-gray-900">
-                  {capitalcase(dvatData?.constitutionOfBusiness!)}
-                </p>
-              </div>
-              <div className="space-y-1">
-                <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">
-                  Liquor/Fuel
-                </p>
-                <p className="text-sm font-semibold text-gray-900">
-                  {dvatData?.commodity === "FUEL" ? "Fuel" : "Liquor"}
-                </p>
-              </div>
-            </div>
+          <div className="px-4 py-3 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <p className="text-xs text-gray-500 leading-4">
+              TIN Number <br />
+              <span className="text-sm text-gray-900 font-medium">
+                {dvatData?.tinNumber}
+              </span>
+            </p>
+            <p className="text-xs text-gray-500 leading-4">
+              Applicant Name <br />
+              <span className="text-sm text-gray-900 font-medium">
+                {user?.firstName} {user?.lastName}
+              </span>
+            </p>
+          </div>
+          <div className="px-4 pb-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <p className="text-xs text-gray-500 leading-4">
+              Trade Name
+              <br />
+              <span className="text-sm text-gray-900 font-medium">
+                {dvatData?.tradename}
+              </span>
+            </p>
+            <p className="text-xs text-gray-500 leading-4">
+              Constitution
+              <br />
+              <span className="text-sm text-gray-900 font-medium">
+                {capitalcase(dvatData?.constitutionOfBusiness!)}
+              </span>
+            </p>
+            <p className="text-xs text-gray-500 leading-4">
+              Commodity
+              <br />
+              <span className="text-sm text-gray-900 font-medium">
+                {dvatData?.commodity === "FUEL" ? "Fuel" : "Liquor"}
+              </span>
+            </p>
+            <p className="text-xs text-gray-500 leading-4">
+              Scheme <br />
+              <span className="text-sm text-gray-900 font-medium">
+                {dvatData?.compositionScheme ? "COMP" : "REG"}
+              </span>
+            </p>
           </div>
         </div>
-        <div className="bg-white rounded-xl shadow-lg border border-gray-200 overflow-hidden">
-          <div className="bg-linear-to-r from-blue-50 to-indigo-50 px-6 py-4 border-b border-gray-200">
-            <h2 className="text-xl font-semibold text-gray-900">
+
+        {/* Return Details Card */}
+        <div className="bg-white rounded-lg border border-gray-200 shadow-sm">
+          <div className="border-b border-gray-200 bg-gray-50 rounded-t-lg flex items-center px-4 py-3 gap-2">
+            <p className="text-base font-semibold text-gray-900">
               Return Details
-            </h2>
+            </p>
           </div>
-          <div className="p-6 space-y-6">
-            <div className="grid grid-cols-2 gap-6">
-              <div className="space-y-1">
-                <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">
-                  VAT Liable Date
-                </p>
-                <p className="text-sm font-semibold text-gray-900">
+          <div className="px-4 py-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <p className="text-xs text-gray-500 leading-4">
+                VAT Liable Date <br />
+                <span className="text-sm text-gray-900 font-medium">
                   {formateDate(dvatData?.vatLiableDate!)}
-                </p>
-              </div>
-              <div className="space-y-1">
-                <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">
-                  Composition/Regular
-                </p>
-                <p className="text-sm font-semibold text-gray-900">
-                  {dvatData?.compositionScheme ? "COMP" : "REG"}
-                </p>
-              </div>
-              <div className="space-y-1">
-                <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">
-                  Last Filed Return Period
-                </p>
-                <p className="text-sm font-semibold text-gray-900">
+                </span>
+              </p>
+
+              <p className="text-xs text-gray-500 leading-4">
+                Last Filed Return <br />
+                <span className="text-sm text-gray-900 font-medium">
                   {pendingreturn?.lastfiling}
-                </p>
-              </div>
-              <div className="space-y-1">
-                <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">
-                  Pending Returns
-                </p>
-                <p className="text-sm font-semibold text-gray-900">
+                </span>
+              </p>
+              <p className="text-xs text-gray-500 leading-4">
+                Pending Returns
+                <br />
+                <span className="text-sm text-gray-900 font-medium">
                   {pendingreturn?.pending}
-                </p>
-              </div>
-              <div className="space-y-1">
-                <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">
-                  Demand Pending
-                </p>
-                <p className="text-sm font-semibold text-gray-900">
+                </span>
+              </p>
+              <p className="text-xs text-gray-500 leading-4">
+                Demand Pending <br />
+                <span className="text-sm text-gray-900 font-medium">
                   {pendingchallan.count}
-                </p>
-              </div>
-              <div className="space-y-1">
-                <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">
-                  Demand Amount Pending
-                </p>
-                <p className="text-sm font-semibold text-gray-900">
-                  {pendingchallan.pending}
-                </p>
-              </div>
+                </span>
+              </p>
+              <p className="text-xs text-gray-500 leading-4">
+                Demand Amount <br />
+                <span className="text-sm text-gray-900 font-medium">
+                  ₹{pendingchallan.pending.toLocaleString("en-IN", {
+                    maximumFractionDigits: 2,
+                    minimumFractionDigits: 0,
+                  })}
+                </span>
+              </p>
             </div>
           </div>
         </div>
@@ -339,21 +313,19 @@ const ShopView = () => {
       {returndetails.map((item, index) => (
         <div
           key={index}
-          className="bg-white rounded-xl shadow-lg border border-gray-200 overflow-hidden mb-6"
+          className="bg-white rounded-lg border border-gray-200 shadow-sm mt-4 overflow-hidden"
         >
-          <div className="bg-linear-to-r from-blue-50 to-indigo-50 px-6 py-4 border-b border-gray-200">
-            <h2 className="text-xl font-semibold text-gray-900">
+          <div className="bg-white">
+            <p className="text-base px-4 py-3 font-semibold text-gray-900 border-b border-gray-200 bg-gray-50">
               Return History - {item.displayyear}
-            </h2>
-          </div>
+            </p>
 
-          <div className="p-6">
-            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 md:grid-cols-4 gap-3">
-              {item.rentdetails.map((item, index: number) => (
+            <div className="grow grid grid-cols-1 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 p-3">
+              {item.rentdetails.map((monthItem, monthIndex: number) => (
                 <PropertiesDeatils
-                  key={index}
-                  name={item.name}
-                  status={item.status}
+                  key={monthIndex}
+                  name={monthItem.name}
+                  status={monthItem.status}
                 />
               ))}
             </div>
@@ -393,51 +365,49 @@ const PropertiesDeatils = (props: PropertiesDeatilsProps) => {
     switch (props.status) {
       case Status.INACTIVE:
         return (
-          <div className="bg-indigo-200 grid place-items-center border border-gray-200 rounded-full w-8 h-8">
-            <CarbonWarningSquare className="text-indigo-500 text-lg" />
+          <div className="bg-indigo-100 grid place-items-center border border-indigo-200 rounded-full w-8 h-8">
+            <CarbonWarningSquare className="text-indigo-600 text-base" />
           </div>
         );
       case Status.PAID:
         return (
-          <div className="bg-green-200 grid place-items-center border border-gray-200 rounded-full w-8 h-8">
-            <AntDesignCheckOutlined className="text-green-500 text-lg" />
+          <div className="bg-green-100 grid place-items-center border border-green-200 rounded-full w-8 h-8">
+            <AntDesignCheckOutlined className="text-green-600 text-base" />
           </div>
         );
       case Status.LATE:
         return (
-          <div className="bg-yellow-200 grid place-items-center border border-gray-200 rounded-full w-8 h-8">
-            <MaterialSymbolsCalendarClockRounded className="text-yellow-500 text-lg" />
+          <div className="bg-yellow-100 grid place-items-center border border-yellow-200 rounded-full w-8 h-8">
+            <MaterialSymbolsCalendarClockRounded className="text-yellow-600 text-base" />
           </div>
         );
       case Status.DUE:
         return (
-          <div className="bg-orange-200 grid place-items-center border border-orange-400 rounded-full w-8 h-8">
-            <Fa6RegularHourglassHalf className="text-orange-500 text-lg" />
+          <div className="bg-orange-100 grid place-items-center border border-orange-200 rounded-full w-8 h-8">
+            <Fa6RegularHourglassHalf className="text-orange-600 text-base" />
           </div>
         );
       case Status.PENDING:
         return (
-          <div className="bg-rose-200 grid place-items-center border border-gray-200 rounded-full w-8 h-8">
-            <Fa6RegularCalendarXmark className="text-rose-500 text-lg" />
+          <div className="bg-rose-100 grid place-items-center border border-rose-200 rounded-full w-8 h-8">
+            <Fa6RegularCalendarXmark className="text-rose-600 text-base" />
           </div>
         );
       default:
         return (
-          <div className="bg-rose-200 grid place-items-center border border-gray-200 rounded-full w-8 h-8">
-            <MaterialSymbolsDoNotDisturbOnOutline className="text-rose-500 text-lg" />
+          <div className="bg-rose-100 grid place-items-center border border-rose-200 rounded-full w-8 h-8">
+            <MaterialSymbolsDoNotDisturbOnOutline className="text-rose-600 text-base" />
           </div>
         );
     }
   };
 
   return (
-    <div
-      className={`p-3 flex items-center justify-start min-w-28 bg-linear-to-br from-gray-50 to-gray-100 rounded-lg gap-2 border border-gray-200 hover:shadow-md transition-shadow`}
-    >
+    <div className="p-2 flex items-center justify-start min-w-40 bg-gray-50 border border-gray-200 rounded-lg gap-2">
       <Component />
       <div>
-        <p className={`text-xs text-black`}>{props.name}</p>
-        <p className={`text-xs text-gray-500`}>{textname()}</p>
+        <p className="text-xs font-medium text-gray-900">{props.name}</p>
+        <p className="text-xs text-gray-500">{textname()}</p>
       </div>
     </div>
   );
