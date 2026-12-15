@@ -30,7 +30,10 @@ interface SalePurchaseData {
   }>;
 }
 
-export default async function getSalePurchaseReport(): Promise<{
+export default async function getSalePurchaseReport(
+  month?: number,
+  year?: number,
+): Promise<{
   status: boolean;
   message: string;
   data?: SalePurchaseData;
@@ -57,12 +60,25 @@ export default async function getSalePurchaseReport(): Promise<{
       };
     }
 
-    // Fetch sale data from daily_sale with relations
+    // Set default to current month and year if not provided
+    const now = new Date();
+    const targetMonth = month ?? now.getMonth() + 1; // 1-12
+    const targetYear = year ?? now.getFullYear();
+
+    // Calculate date range for the month
+    const startDate = new Date(targetYear, targetMonth - 1, 1); // First day of month
+    const endDate = new Date(targetYear, targetMonth, 0, 23, 59, 59, 999); // Last day of month
+
+    // Fetch sale data from daily_sale with relations filtered by month/year
     const saleData = await prisma.daily_sale.findMany({
       where: {
         dvat04Id: dvat04.id,
         status: "ACTIVE",
         deletedAt: null,
+        invoice_date: {
+          gte: startDate,
+          lte: endDate,
+        },
       },
       include: {
         commodity_master: true,
@@ -73,12 +89,16 @@ export default async function getSalePurchaseReport(): Promise<{
       },
     });
 
-    // Fetch purchase data from daily_purchase with relations
+    // Fetch purchase data from daily_purchase with relations filtered by month/year
     const purchaseData = await prisma.daily_purchase.findMany({
       where: {
         dvat04Id: dvat04.id,
         status: "ACTIVE",
         deletedAt: null,
+        invoice_date: {
+          gte: startDate,
+          lte: endDate,
+        },
       },
       include: {
         commodity_master: true,

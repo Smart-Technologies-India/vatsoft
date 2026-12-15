@@ -635,21 +635,14 @@ const ReturnDashboard = () => {
   };
 
   const novdec = (): boolean => {
-    if (return01 == null) return false;
-    if (davtdata?.frequencyFilings == "QUARTERLY") {
-      const month = return01.quarter;
-      return month == "QUARTER3";
-    }
-
+    // Show Pay Challan button ONLY for FUEL commodity
+    // Check commodity from davtdata regardless of return01 status
     if (davtdata?.commodity == "FUEL") {
-      return false;
+      return false;  // false = button shows
     }
-    if (davtdata?.frequencyFilings == "MONTHLY") {
-      const month = return01?.month ?? "";
-      return (month == "November" || month == "December") && year == "2026";
-    }
-
-    return false;
+    
+    // Hide button for all other commodities
+    return true;  // true = button hides
   };
 
   const ispayment = (): boolean => {
