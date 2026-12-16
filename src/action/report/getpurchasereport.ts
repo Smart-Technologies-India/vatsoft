@@ -14,6 +14,7 @@ interface PurchaseData {
   amount: string;
   vat_amount: string;
   total_amount: string;
+  is_local: boolean;
 }
 
 export default async function getPurchaseReport(
@@ -75,6 +76,7 @@ export default async function getPurchaseReport(
       amount: (item.amount || "0").toString(),
       vat_amount: (item.vatamount || "0").toString(),
       total_amount: (parseFloat(item.amount || "0") + parseFloat(item.vatamount || "0")).toFixed(2),
+      is_local: item.is_local ?? false,
     }));
 
     return {

@@ -5,17 +5,7 @@ import getSaleReport from "@/action/report/getsalereport";
 import getPurchaseReport from "@/action/report/getpurchasereport";
 import { useEffect, useState, useMemo } from "react";
 import { toast } from "react-toastify";
-import {
-  Table,
-  Button,
-  Spin,
-  Input,
-  Tabs,
-  Card,
-  Select,
-  Modal,
-  Drawer,
-} from "antd";
+import { Button, Spin, Input, Tabs, Card, Select, Modal, Switch } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import type { TabsProps } from "antd/es/tabs";
 import { ArrowLeftOutlined } from "@ant-design/icons";
@@ -40,6 +30,7 @@ interface SaleData {
   amount: string;
   vat_amount: string;
   total_amount: string;
+  is_local: boolean;
 }
 
 interface PurchaseData {
@@ -53,6 +44,7 @@ interface PurchaseData {
   amount: string;
   vat_amount: string;
   total_amount: string;
+  is_local: boolean;
 }
 
 interface GroupedSaleData {
@@ -101,6 +93,10 @@ const SalePurchaseReportPage = () => {
   const [dataFetched, setDataFetched] = useState<boolean>(false);
   const [saleLoading, setSaleLoading] = useState<boolean>(false);
   const [purchaseLoading, setPurchaseLoading] = useState<boolean>(false);
+  
+  // Filter loading states
+  const [saleFilterLoading, setSaleFilterLoading] = useState<boolean>(false);
+  const [purchaseFilterLoading, setPurchaseFilterLoading] = useState<boolean>(false);
 
   // Modal and selection states
   const [isSaleDetailsModalOpen, setIsSaleDetailsModalOpen] =
@@ -118,6 +114,10 @@ const SalePurchaseReportPage = () => {
     now.getMonth() + 1,
   ); // 1-12
   const [selectedYear, setSelectedYear] = useState<number>(now.getFullYear());
+
+  // Inter-state filters
+  const [saleInterState, setSaleInterState] = useState<boolean>(false);
+  const [purchaseInterState, setPurchaseInterState] = useState<boolean>(false);
 
   // Sale filters
   const [searchSaleInvoice, setSearchSaleInvoice] = useState<string>("");
@@ -182,6 +182,24 @@ const SalePurchaseReportPage = () => {
     fetchPurchaseData();
   }, [selectedMonth, selectedYear]);
 
+  // Handle sale filter loading
+  useEffect(() => {
+    setSaleFilterLoading(true);
+    const timer = setTimeout(() => {
+      setSaleFilterLoading(false);
+    }, 300); // Small delay to show loading state
+    return () => clearTimeout(timer);
+  }, [searchSaleInvoice, searchSaleSeller, saleInterState]);
+
+  // Handle purchase filter loading
+  useEffect(() => {
+    setPurchaseFilterLoading(true);
+    const timer = setTimeout(() => {
+      setPurchaseFilterLoading(false);
+    }, 300); // Small delay to show loading state
+    return () => clearTimeout(timer);
+  }, [searchPurchaseInvoice, searchPurchaseSeller, purchaseInterState]);
+
   // Filter and format sale data for table
   const filteredSaleData = saleData
     .filter((item) => {
@@ -241,7 +259,9 @@ const SalePurchaseReportPage = () => {
       const matchSeller = item.seller_name
         .toLowerCase()
         .includes(searchSaleSeller.toLowerCase());
-      return matchInvoice && matchSeller;
+      // Filter by inter-state: when saleInterState is true (ON), show only is_local = false; when OFF, show only is_local = true
+      const matchInterState = item.is_local === !saleInterState;
+      return matchInvoice && matchSeller && matchInterState;
     });
 
     const grouped = new Map<string, GroupedSaleData>();
@@ -277,7 +297,7 @@ const SalePurchaseReportPage = () => {
       (a, b) =>
         new Date(b.invoice_date).getTime() - new Date(a.invoice_date).getTime(),
     );
-  }, [saleData, searchSaleInvoice, searchSaleSeller]);
+  }, [saleData, searchSaleInvoice, searchSaleSeller, saleInterState]);
 
   // Group purchase data by invoice_number and invoice_date
   const groupedPurchaseData = useMemo(() => {
@@ -288,7 +308,9 @@ const SalePurchaseReportPage = () => {
       const matchSeller = item.seller_name
         .toLowerCase()
         .includes(searchPurchaseSeller.toLowerCase());
-      return matchInvoice && matchSeller;
+      // Filter by inter-state: when purchaseInterState is true (ON), show only is_local = false; when OFF, show only is_local = true
+      const matchInterState = item.is_local === !purchaseInterState;
+      return matchInvoice && matchSeller && matchInterState;
     });
 
     const grouped = new Map<string, GroupedPurchaseData>();
@@ -324,7 +346,7 @@ const SalePurchaseReportPage = () => {
       (a, b) =>
         new Date(b.invoice_date).getTime() - new Date(a.invoice_date).getTime(),
     );
-  }, [purchaseData, searchPurchaseInvoice, searchPurchaseSeller]);
+  }, [purchaseData, searchPurchaseInvoice, searchPurchaseSeller, purchaseInterState]);
 
   const saleColumns: ColumnsType<any> = [
     {
@@ -467,8 +489,8 @@ const SalePurchaseReportPage = () => {
   // Sale Tab Content with grouped data
   const SaleTabContent = () => (
     <div className="space-y-1">
-      {/* Month/Year Selection */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-1">
+      {/* Month/Year Selection and Filters */}
+      <div className="grid grid-cols-1 md:grid-cols-5 gap-1">
         <div>
           <label className="block text-xs font-medium text-gray-700 mb-0.5">
             Month
@@ -536,45 +558,62 @@ const SalePurchaseReportPage = () => {
             style={{ padding: "2px 6px", height: "26px", fontSize: "11px" }}
           />
         </div>
+        <div className="flex items-end">
+          <label className="flex items-center gap-2 text-xs font-medium text-gray-700 h-7">
+            <span>Inter-State</span>
+            <Switch
+              checked={saleInterState}
+              onChange={(checked) => setSaleInterState(checked)}
+              size="small"
+            />
+          </label>
+        </div>
       </div>
 
-      {/* Stats Section */}
-      {groupedSaleData.length > 0 && (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-1 my-2">
-          <div className="text-center p-2 shadow">
-            <p className="text-xs text-gray-600 mb-0.5">Total Invoices</p>
-            <p className="text-base font-bold text-blue-600">
-              {groupedSaleData.length}
-            </p>
-          </div>
-          <div className="text-center p-2 shadow">
-            <p className="text-xs text-gray-600 mb-0.5">Total Quantity</p>
-            <p className="text-base font-bold text-green-600">
-              {groupedSaleData.reduce(
-                (sum, group) => sum + group.totalQuantity,
-                0,
-              )}
-            </p>
-          </div>
-          <div className="text-center p-2 shadow">
-            <p className="text-xs text-gray-600 mb-0.5">Total Amount</p>
-            <p className="text-base font-bold text-purple-600">
-              ₹{" "}
-              {formatIndianNumber(
-                groupedSaleData.reduce(
-                  (sum, group) => sum + group.totalInvoiceValue,
-                  0,
-                ),
-              )}
-            </p>
-          </div>
+      {/* Loading and Data Section */}
+      {saleFilterLoading ? (
+        <div className="flex justify-center items-center py-10">
+          <Spin size="large" description="Loading..." />
         </div>
-      )}
+      ) : (
+        <>
+          {/* Stats Section */}
+          {groupedSaleData.length > 0 && (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-1 my-2">
+              <div className="text-center p-2 shadow">
+                <p className="text-xs text-gray-600 mb-0.5">Total Invoices</p>
+                <p className="text-base font-bold text-blue-600">
+                  {groupedSaleData.length}
+                </p>
+              </div>
+              <div className="text-center p-2 shadow">
+                <p className="text-xs text-gray-600 mb-0.5">Total Quantity</p>
+                <p className="text-base font-bold text-green-600">
+                  {groupedSaleData.reduce(
+                    (sum, group) => sum + group.totalQuantity,
+                    0,
+                  )}
+                </p>
+              </div>
+              <div className="text-center p-2 shadow">
+                <p className="text-xs text-gray-600 mb-0.5">Total Amount</p>
+                <p className="text-base font-bold text-purple-600">
+                  ₹{" "}
+                  {formatIndianNumber(
+                    groupedSaleData.reduce(
+                      (sum, group) => sum + group.totalInvoiceValue,
+                      0,
+                    ),
+                  )}
+                </p>
+              </div>
+            </div>
+          )}
 
-      {/* Grouped Table Section */}
-      {groupedSaleData.length > 0 ? (
-        <div className="overflow-x-auto text-xs">
-          <UITable>
+          {/* Grouped Table Section */}
+          {groupedSaleData.length > 0 ? (
+            <div className="overflow-x-auto text-xs">
+              <UITable>
             <TableHeader>
               <TableRow className="bg-gray-50 border-b">
                 <TableHead className="text-center p-2 font-medium text-gray-700 text-xs">
@@ -653,14 +692,16 @@ const SalePurchaseReportPage = () => {
           <p className="text-xs text-gray-500">No sale records found</p>
         </div>
       )}
+        </>
+      )}
     </div>
   );
 
   // Purchase Tab Content with grouped data
   const PurchaseTabContent = () => (
     <div className="space-y-1">
-      {/* Month/Year Selection */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-1">
+      {/* Month/Year Selection and Filters */}
+      <div className="grid grid-cols-1 md:grid-cols-5 gap-1">
         <div>
           <label className="block text-xs font-medium text-gray-700 mb-0.5">
             Month
@@ -728,20 +769,37 @@ const SalePurchaseReportPage = () => {
             style={{ padding: "2px 6px", height: "26px", fontSize: "11px" }}
           />
         </div>
+        <div className="flex items-end">
+          <label className="flex items-center gap-2 text-xs font-medium text-gray-700 h-7">
+            <span>Inter-State</span>
+            <Switch
+              checked={purchaseInterState}
+              onChange={(checked) => setPurchaseInterState(checked)}
+              size="small"
+            />
+          </label>
+        </div>
       </div>
 
-      {/* Stats Section */}
-      {groupedPurchaseData.length > 0 && (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-1 my-2">
-          <div className="text-center p-2 shadow">
-            <p className="text-xs text-gray-600 mb-0.5">Total Invoices</p>
-            <p className="text-base font-bold text-blue-600">
-              {groupedPurchaseData.length}
-            </p>
-          </div>
-          <div className="text-center p-2 shadow">
-            <p className="text-xs text-gray-600 mb-0.5">Total Quantity</p>
-            <p className="text-base font-bold text-green-600">
+      {/* Loading and Data Section */}
+      {purchaseFilterLoading ? (
+        <div className="flex justify-center items-center py-10">
+          <Spin size="large" description="Loading..." />
+        </div>
+      ) : (
+        <>
+          {/* Stats Section */}
+          {groupedPurchaseData.length > 0 && (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-1 my-2">
+              <div className="text-center p-2 shadow">
+                <p className="text-xs text-gray-600 mb-0.5">Total Invoices</p>
+                <p className="text-base font-bold text-blue-600">
+                  {groupedPurchaseData.length}
+                </p>
+              </div>
+              <div className="text-center p-2 shadow">
+                <p className="text-xs text-gray-600 mb-0.5">Total Quantity</p>
+                <p className="text-base font-bold text-green-600">
               {groupedPurchaseData.reduce(
                 (sum, group) => sum + group.totalQuantity,
                 0,
@@ -761,12 +819,12 @@ const SalePurchaseReportPage = () => {
             </p>
           </div>
         </div>
-      )}
+          )}
 
-      {/* Grouped Table Section */}
-      {groupedPurchaseData.length > 0 ? (
-        <div className="overflow-x-auto text-xs">
-          <UITable>
+          {/* Grouped Table Section */}
+          {groupedPurchaseData.length > 0 ? (
+            <div className="overflow-x-auto text-xs">
+              <UITable>
             <TableHeader>
               <TableRow className="bg-gray-50 border-b">
                 <TableHead className="text-center p-2 font-medium text-gray-700 text-xs">
@@ -844,6 +902,8 @@ const SalePurchaseReportPage = () => {
         <div className="text-center py-2">
           <p className="text-xs text-gray-500">No purchase records found</p>
         </div>
+      )}
+        </>
       )}
     </div>
   );
