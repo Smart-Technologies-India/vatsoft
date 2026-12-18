@@ -333,6 +333,24 @@ const AddPaymentSubmit = async (
               "Something went wrong! Unable to create liquor wallet history",
             );
           }
+
+          const return_history = await prisma.returns_entry_history.create({
+            data: {
+              returnId: updateresponse.id,
+              liquor_wallet_historyId: liquor_wallet_history.id,
+              amount: Math.abs(final).toFixed(2),
+              old_amount: currentWalletBalance.toFixed(2),
+              new_amount: newWalletBalance.toFixed(2),
+              pending_payment: payload.pending_payment ?? "0",
+              cash_payment: payload.pending_cash ?? "0",
+            },
+          });
+
+          if (!return_history) {
+            throw new Error(
+              "Something went wrong! Unable to create returns entry history",
+            );
+          }
         }
       }
 

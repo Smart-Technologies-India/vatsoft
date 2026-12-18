@@ -3,8 +3,10 @@
 import GetCurrentDvatRefinerySale, {
   CurrentDvatRefinerySale,
 } from "@/action/refinery_sale/getcurrentdvatrefinerysale";
+import GetAllRefinerySale from "@/action/refinery_sale/getallrefinerysale";
 import DeleteRefinerySale from "@/action/refinery_sale/deleterefinerysale";
 import GetChallanWithRefinerySales from "@/action/challan/getchallanwithrefinerysales";
+import ServerTime from "@/action/servertime";
 import {
   Table,
   TableBody,
@@ -15,10 +17,11 @@ import {
 } from "@/components/ui/table";
 import { Button, Spin, Modal, Input, Select, Pagination } from "antd";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "react-toastify";
 import AddRefinery from "@/components/refinery/addrefinery";
 import { encryptURLData } from "@/utils/methods";
+import * as XLSX from "xlsx";
 
 const formatDate = (value: Date | string) => {
   return new Intl.DateTimeFormat("en-GB", {
@@ -28,8 +31,22 @@ const formatDate = (value: Date | string) => {
   }).format(new Date(value));
 };
 
-const formatCurrency = (value: number) => {
-  return Number.isFinite(value) ? value.toFixed(2) : "0.00";
+const formatIndianNumber = (num: number): string => {
+  if (!Number.isFinite(num)) return "0";
+  const numStr = Math.floor(num).toString();
+  if (numStr.length <= 3) return numStr;
+
+  const lastThree = numStr.slice(-3);
+  const remaining = numStr.slice(0, -3);
+  const withCommas = remaining.replace(/\B(?=(\d{2})+(?!\d))/g, ",");
+  return `${withCommas},${lastThree}`;
+};
+
+const formatIndianCurrency = (value: number): string => {
+  if (!Number.isFinite(value)) return "0.00";
+  const parts = value.toFixed(2).split(".");
+  const integerPart = formatIndianNumber(Number(parts[0]));
+  return `${integerPart}.${parts[1]}`;
 };
 
 const formatQuantity = (value: number) => {
@@ -48,6 +65,12 @@ const formatDateKey = (value: Date | string) => {
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
   return `${year}-${month}-${day}`;
+};
+
+const formatMonthInputValue = (date: Date): string => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  return `${year}-${month}`;
 };
 
 const getStatusColor = (status: string) => {
@@ -85,6 +108,8 @@ type GroupedRefinerySale = {
   status: string;
   challanId: number | null;
   challanCount: number;
+  challanNumber: string | null;
+  challanDate: Date | null;
 };
 
 const RefinerySalesPage = () => {
@@ -100,6 +125,13 @@ const RefinerySalesPage = () => {
   const [statusFilter, setStatusFilter] = useState<
     "all" | "SALE" | "PAID" | "VATPAID" | "DISPATCH"
   >("all");
+  const [selectedPeriod, setSelectedPeriod] = useState<string>(
+    formatMonthInputValue(ServerTime().data as Date),
+  );
+  const [dateFilter, setDateFilter] = useState<{
+    startDate: string;
+    endDate: string;
+  }>({ startDate: "", endDate: "" });
   const [deleteModalState, setDeleteModalState] = useState<{
     open: boolean;
     saleId: number | null;
@@ -120,22 +152,28 @@ const RefinerySalesPage = () => {
     skip: 0,
     total: 0,
   });
+  const [isDownloading, setIsDownloading] = useState(false);
 
-  const loadSales = async () => {
-    setIsLoading(true);
-    try {
-      const response = await GetCurrentDvatRefinerySale();
-      if (!response.status || !response.data) {
-        setSales([]);
-        toast.info(response.message || "No refinery sales found.");
-        return;
+  const loadSales = useCallback(
+    async (startDate: string = "", endDate: string = "") => {
+      setIsLoading(true);
+      try {
+        const response = await GetCurrentDvatRefinerySale(
+          startDate && endDate ? { startDate, endDate } : undefined,
+        );
+        if (!response.status || !response.data) {
+          setSales([]);
+          toast.info(response.message || "No refinery sales found.");
+          return;
+        }
+
+        setSales(response.data);
+      } finally {
+        setIsLoading(false);
       }
-
-      setSales(response.data);
-    } finally {
-      setIsLoading(false);
-    }
-  };
+    },
+    [],
+  );
 
   const handleDeleteConfirm = async () => {
     if (!deleteModalState.saleId) return;
@@ -216,9 +254,46 @@ const RefinerySalesPage = () => {
     setChallanData(null);
   };
 
+  // Initial load with current month
   useEffect(() => {
-    loadSales();
+    const today = ServerTime().data as Date;
+    const monthValue = formatMonthInputValue(today);
+    setSelectedPeriod(monthValue);
   }, []);
+
+  // Update dateFilter when selectedPeriod changes
+  useEffect(() => {
+    if (!selectedPeriod) {
+      setDateFilter({ startDate: "", endDate: "" });
+      return;
+    }
+
+    const [yearString, monthString] = selectedPeriod.split("-");
+    const year = Number(yearString);
+    const monthIndex = Number(monthString) - 1;
+
+    const startDate = new Date(year, monthIndex, 1);
+    const endDate = new Date(year, monthIndex + 1, 0, 23, 59, 59, 999);
+
+    setDateFilter({
+      startDate: startDate.toISOString(),
+      endDate: endDate.toISOString(),
+    });
+  }, [selectedPeriod]);
+
+  // Load sales when dateFilter changes
+  useEffect(() => {
+    if (!dateFilter.startDate || !dateFilter.endDate) {
+      setSales([]);
+      return;
+    }
+
+    const loadFilteredSales = async () => {
+      await loadSales(dateFilter.startDate, dateFilter.endDate);
+    };
+
+    loadFilteredSales();
+  }, [dateFilter.startDate, dateFilter.endDate, loadSales]);
 
   const formatQuantity = (value: number) => {
     if (!Number.isFinite(value)) {
@@ -260,6 +335,8 @@ const RefinerySalesPage = () => {
           status,
           challanId: sale.challanId || null,
           challanCount: sale.challanId ? 1 : 0,
+          challanNumber: sale.challan?.cpin || null,
+          challanDate: sale.challan?.transaction_date || null,
         });
         return;
       }
@@ -402,15 +479,76 @@ const RefinerySalesPage = () => {
     }));
   };
 
+  const handleDownloadExcel = async () => {
+    setIsDownloading(true);
+    try {
+      const response = await GetAllRefinerySale();
+      if (!response.status || !response.data || response.data.length === 0) {
+        toast.info("No data to download");
+        return;
+      }
+
+      const data = response.data.map((sale, index) => ({
+        "Sr. No.": index + 1,
+        "Invoice Number": sale.invoice_number,
+        "Invoice Date": formatDate(sale.invoice_date),
+        Seller: sale.refinery.tradename || sale.refinery.name || "Refinery",
+        Product: sale.commodity_master.product_name || "Item",
+        Litres: formatQuantity(Number(sale.quantity || 0)),
+        "Challan Number": sale.challan?.cpin || "—",
+        "Challan Date": sale.challan?.transaction_date
+          ? formatDate(sale.challan.transaction_date)
+          : "—",
+        Status: sale.refinery_status || "SALE",
+      }));
+
+      const ws = XLSX.utils.json_to_sheet(data);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Refinery Sales");
+
+      // Auto-size columns
+      const colWidths = [
+        { wch: 8 },
+        { wch: 15 },
+        { wch: 12 },
+        { wch: 20 },
+        { wch: 20 },
+        { wch: 10 },
+        { wch: 15 },
+        { wch: 12 },
+        { wch: 12 },
+      ];
+      ws["!cols"] = colWidths;
+
+      XLSX.writeFile(
+        wb,
+        `Refinery-Sales-All-${new Date().toISOString().split("T")[0]}.xlsx`,
+      );
+      toast.success("Excel file downloaded successfully");
+    } catch (error) {
+      toast.error("Failed to download Excel file");
+      console.error(error);
+    } finally {
+      setIsDownloading(false);
+    }
+  };
+
   return (
     <main className="p-3 bg-gray-50">
       <div className="max-w-7xl mx-auto space-y-3">
-        <div className="bg-white border border-gray-200 p-3 rounded-lg shadow-sm">
+        <div className="">
           <div className="flex items-center justify-between gap-3">
             <h1 className="text-lg font-medium text-gray-900">
               Refinery Sales
             </h1>
             <div className="grow"></div>
+            <Button
+              onClick={handleDownloadExcel}
+              loading={isDownloading}
+              disabled={isDownloading}
+            >
+              Download Excel
+            </Button>
             <Button type="primary" onClick={openDrawer}>
               Add Refinery Sale
             </Button>
@@ -427,13 +565,13 @@ const RefinerySalesPage = () => {
           <div className="bg-white p-3 rounded shadow-sm border border-gray-200">
             <p className="text-xs text-gray-600 mb-1">Total VAT</p>
             <p className="text-lg font-medium text-gray-900">
-              {formatCurrency(totals.vatAmount)}
+              ₹{formatIndianCurrency(totals.vatAmount)}
             </p>
           </div>
           <div className="bg-white p-3 rounded shadow-sm border border-gray-200">
             <p className="text-xs text-gray-600 mb-1">Total Invoice Value</p>
             <p className="text-lg font-medium text-gray-900">
-              {formatCurrency(totals.invoiceValue)}
+              ₹{formatIndianCurrency(totals.invoiceValue)}
             </p>
           </div>
         </div>
@@ -448,245 +586,300 @@ const RefinerySalesPage = () => {
           <div className="bg-white rounded shadow-sm border p-8 flex justify-center">
             <Spin />
           </div>
-        ) : groupedSales.length > 0 ? (
-          <div className="bg-white rounded shadow-sm border p-3">
-            {/* Search, Sort, and Filter Controls */}
-            <div className="mb-4 space-y-3">
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-6 gap-3 items-end">
-                <div className="xl:col-span-2">
-                  <label className="text-xs font-medium text-gray-700 mb-1 block">
-                    Search
-                  </label>
-                  <Input
-                    size="small"
-                    placeholder="Invoice number, refinery name, product..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                  />
-                </div>
-
-                <div>
-                  <label className="text-xs font-medium text-gray-700 mb-1 block">
-                    Sort By
-                  </label>
-                  <Select
-                    size="small"
-                    value={sortField}
-                    onChange={(value) => setSortField(value as any)}
-                    options={[
-                      { label: "Invoice Date", value: "invoiceDate" },
-                      { label: "Invoice Number", value: "invoiceNumber" },
-                      { label: "Refinery Name", value: "refineryName" },
-                      { label: "Status", value: "status" },
-                      { label: "Invoice Value", value: "invoiceValue" },
-                    ]}
-                  />
-                </div>
-
-                <div>
-                  <label className="text-xs font-medium text-gray-700 mb-1 block">
-                    Order
-                  </label>
-                  <Select
-                    size="small"
-                    value={sortOrder}
-                    onChange={(value) => setSortOrder(value as "asc" | "desc")}
-                    options={[
-                      { label: "Ascending", value: "asc" },
-                      { label: "Descending", value: "desc" },
-                    ]}
-                  />
-                </div>
-
-                <div>
-                  <label className="text-xs font-medium text-gray-700 mb-1 block">
-                    Status
-                  </label>
-                  <Select
-                    size="small"
-                    value={statusFilter}
-                    onChange={(value) => setStatusFilter(value as any)}
-                    options={[
-                      { label: "All Status", value: "all" },
-                      { label: "Sale", value: "SALE" },
-                      { label: "Paid", value: "PAID" },
-                      { label: "VAT Paid", value: "VATPAID" },
-                      { label: "Dispatch", value: "DISPATCH" },
-                    ]}
-                  />
-                </div>
-
-                <div>
-                  {(searchTerm || statusFilter !== "all") && (
-                    <Button
+        ) : (
+          <>
+            <div className="bg-white rounded shadow-sm border p-4">
+              {/* Search, Sort, and Filter Controls */}
+              <div>
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-6 gap-3 items-end">
+                  <div className="w-full">
+                    <label className="text-xs font-medium text-gray-700 mb-1 block">
+                      Search
+                    </label>
+                    <Input
                       size="small"
-                      type="default"
-                      onClick={() => {
-                        setSearchTerm("");
-                        setStatusFilter("all");
-                        setSortField("invoiceDate");
-                        setSortOrder("desc");
-                      }}
+                      placeholder="Invoice number, refinery name, product..."
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                      style={{ width: "100%" }}
+                    />
+                  </div>
+
+                  <div className="w-full">
+                    <label className="text-xs font-medium text-gray-700 mb-1 block">
+                      Month & Year
+                    </label>
+                    <Select
+                      size="small"
+                      placeholder="Select Month & Year"
+                      value={selectedPeriod || undefined}
+                      onChange={setSelectedPeriod}
+                      allowClear
+                      style={{ width: "100%" }}
                     >
-                      Clear Filters
-                    </Button>
-                  )}
+                      {Array.from({ length: 12 }, (_, i) => {
+                        const startDate = new Date(2026, 6, 1); // July 2026
+                        const date = new Date(startDate);
+                        date.setMonth(startDate.getMonth() + i);
+
+                        const today = ServerTime().data as Date;
+                        if (date > today) return null;
+
+                        const value = formatMonthInputValue(date);
+                        const label = date.toLocaleDateString("en-US", {
+                          year: "numeric",
+                          month: "long",
+                        });
+                        return (
+                          <Select.Option key={value} value={value}>
+                            {label}
+                          </Select.Option>
+                        );
+                      }).filter(Boolean)}
+                    </Select>
+                  </div>
+
+                  <div className="w-full">
+                    <label className="text-xs font-medium text-gray-700 mb-1 block">
+                      Sort By
+                    </label>
+                    <Select
+                      size="small"
+                      value={sortField}
+                      onChange={(value) => setSortField(value as any)}
+                      options={[
+                        { label: "Invoice Date", value: "invoiceDate" },
+                        { label: "Invoice Number", value: "invoiceNumber" },
+                        { label: "Refinery Name", value: "refineryName" },
+                        { label: "Status", value: "status" },
+                        { label: "Invoice Value", value: "invoiceValue" },
+                      ]}
+                      style={{ width: "100%" }}
+                      />
+                  </div>
+
+                  <div className="w-full">
+                    <label className="text-xs font-medium text-gray-700 mb-1 block">
+                      Order
+                    </label>
+                    <Select
+                      size="small"
+                      value={sortOrder}
+                      onChange={(value) =>
+                        setSortOrder(value as "asc" | "desc")
+                      }
+                      options={[
+                        { label: "Ascending", value: "asc" },
+                        { label: "Descending", value: "desc" },
+                      ]}
+                      style={{ width: "100%" }}
+                    />
+                  </div>
+
+                  <div className="w-full">
+                    <label className="text-xs font-medium text-gray-700 mb-1 block">
+                      Status
+                    </label>
+                    <Select
+                      size="small"
+                      value={statusFilter}
+                      onChange={(value) => setStatusFilter(value as any)}
+                      options={[
+                        { label: "All Status", value: "all" },
+                        { label: "Sale", value: "SALE" },
+                        { label: "Paid", value: "PAID" },
+                        { label: "VAT Paid", value: "VATPAID" },
+                        { label: "Dispatch", value: "DISPATCH" },
+                      ]}
+                      style={{ width: "100%" }}
+                    />
+                  </div>
+
+                  <div className="w-full">
+                    {(searchTerm ||
+                      statusFilter !== "all" ||
+                      selectedPeriod) && (
+                      <Button
+                        size="small"
+                        type="default"
+                        onClick={() => {
+                          setSearchTerm("");
+                          setStatusFilter("all");
+                          setSortField("invoiceDate");
+                          setSortOrder("desc");
+                          setSelectedPeriod(
+                            formatMonthInputValue(ServerTime().data as Date),
+                          );
+                        }}
+                      >
+                        Clear Filters
+                      </Button>
+                    )}
+                  </div>
                 </div>
               </div>
             </div>
 
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow className="bg-gray-50 border-b">
-                    <TableHead className="text-center p-2 font-medium text-gray-700 text-xs">
-                      Sr. No.
-                    </TableHead>
-                    <TableHead className="text-center p-2 font-medium text-gray-700 text-xs">
-                      Invoice Number
-                    </TableHead>
-                    <TableHead className="text-center p-2 font-medium text-gray-700 text-xs">
-                      Invoice Date
-                    </TableHead>
-                    <TableHead className="text-center p-2 font-medium text-gray-700 text-xs">
-                      Seller
-                    </TableHead>
-                    <TableHead className="text-center p-2 font-medium text-gray-700 text-xs">
-                      Product
-                    </TableHead>
-                    <TableHead className="text-center p-2 font-medium text-gray-700 text-xs">
-                      Litres
-                    </TableHead>
-                    <TableHead className="text-center p-2 font-medium text-gray-700 text-xs">
-                      Tax Rate
-                    </TableHead>
-                    <TableHead className="text-center p-2 font-medium text-gray-700 text-xs">
-                      VAT Amount
-                    </TableHead>
-                    <TableHead className="text-center p-2 font-medium text-gray-700 text-xs">
-                      Taxable Value
-                    </TableHead>
-                    <TableHead className="text-center p-2 font-medium text-gray-700 text-xs">
-                      Status
-                    </TableHead>
-                    <TableHead className="text-center p-2 font-medium text-gray-700 text-xs">
-                      Challan
-                    </TableHead>
-                    <TableHead className="text-center p-2 font-medium text-gray-700 text-xs">
-                      Action
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {pagedSales.map((sale, index) => {
-                    const status = sale.status || "SALE";
-                    const displayIndex = pagination.skip + index + 1;
-
-                    return (
-                      <TableRow
-                        key={sale.id}
-                        className={`border-b ${getStatusRowColor(status)}`}
-                      >
-                        <TableCell className="text-center p-2 text-xs">
-                          {displayIndex}
-                        </TableCell>
-                        <TableCell className="text-center p-2 text-xs">
-                          {sale.invoiceNumber}
-                        </TableCell>
-                        <TableCell className="text-center p-2 text-xs">
-                          {formatDate(sale.invoiceDate)}
-                        </TableCell>
-                        <TableCell className="text-center p-2 text-xs">
-                          {sale.refineryName}
-                        </TableCell>
-                        <TableCell className="text-center p-2 text-xs">
-                          {sale.productSummary}
-                        </TableCell>
-                        <TableCell className="text-center p-2 text-xs">
-                          {formatQuantity(sale.quantity)}
-                        </TableCell>
-                        <TableCell className="text-center p-2 text-xs">
-                          {sale.taxPercentDisplay}
-                        </TableCell>
-                        <TableCell className="text-center p-2 text-xs">
-                          {formatCurrency(sale.vatAmount)}
-                        </TableCell>
-                        <TableCell className="text-center p-2 text-xs">
-                          {formatCurrency(sale.taxableAmount)}
-                        </TableCell>
-                        <TableCell className="text-center p-2 text-xs">
-                          <span
-                            className={`px-2 py-1 rounded-full text-xs font-medium ${
-                              getStatusColor(status).bg
-                            } ${getStatusColor(status).text}`}
-                          >
-                            {status}
-                          </span>
-                        </TableCell>
-                        <TableCell className="text-center p-2 text-xs">
-                          {sale.challanId && sale.challanCount > 0 ? (
-                            <Button
-                              type="link"
-                              size="small"
-                              onClick={() => openChallanModal(sale.challanId!)}
-                              className="text-blue-600 hover:text-blue-800 font-medium"
-                            >
-                              {sale.challanCount}
-                            </Button>
-                          ) : (
-                            <span className="text-gray-400 text-xs">—</span>
-                          )}
-                        </TableCell>
-                        <TableCell className="text-center p-2 text-xs">
-                          <div className="flex gap-1 justify-center">
-                            <Button
-                              size="small"
-                              onClick={() =>
-                                router.push(
-                                  `/dashboard/refinery_sales/view/${encryptURLData(sale.id.toString())}`,
-                                )
-                              }
-                            >
-                              View
-                            </Button>
-                            {status === "SALE" && (
-                              <Button
-                                size="small"
-                                danger
-                                onClick={() => openDeleteModal(sale.id)}
-                              >
-                                Delete
-                              </Button>
-                            )}
-                          </div>
-                        </TableCell>
+            {groupedSales.length > 0 ? (
+              <div className="bg-white rounded shadow-sm border p-3">
+                <div className="overflow-x-auto">
+                  <Table className="border">
+                    <TableHeader>
+                      <TableRow className="bg-gray-50 border-b">
+                        <TableHead className="text-center p-2 font-medium text-gray-700 text-xs">
+                          Sr. No.
+                        </TableHead>
+                        <TableHead className="text-center p-2 font-medium text-gray-700 text-xs">
+                          Invoice Number
+                        </TableHead>
+                        <TableHead className="text-center p-2 font-medium text-gray-700 text-xs">
+                          Invoice Date
+                        </TableHead>
+                        <TableHead className="text-center p-2 font-medium text-gray-700 text-xs">
+                          Seller
+                        </TableHead>
+                        <TableHead className="text-center p-2 font-medium text-gray-700 text-xs">
+                          Product
+                        </TableHead>
+                        <TableHead className="text-center p-2 font-medium text-gray-700 text-xs">
+                          Litres
+                        </TableHead>
+                        <TableHead className="text-center p-2 font-medium text-gray-700 text-xs">
+                          Tax Rate
+                        </TableHead>
+                        <TableHead className="text-center p-2 font-medium text-gray-700 text-xs">
+                          VAT Amount
+                        </TableHead>
+                        <TableHead className="text-center p-2 font-medium text-gray-700 text-xs">
+                          Taxable Value
+                        </TableHead>
+                        <TableHead className="text-center p-2 font-medium text-gray-700 text-xs">
+                          Status
+                        </TableHead>
+                        <TableHead className="text-center p-2 font-medium text-gray-700 text-xs">
+                          Challan
+                        </TableHead>
+                        <TableHead className="text-center p-2 font-medium text-gray-700 text-xs">
+                          Action
+                        </TableHead>
                       </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            </div>
+                    </TableHeader>
+                    <TableBody>
+                      {pagedSales.map((sale, index) => {
+                        const status = sale.status || "SALE";
+                        const displayIndex = pagination.skip + index + 1;
 
-            {/* Pagination */}
-            {groupedSales.length > 0 && (
-              <div className="flex justify-end mt-4">
-                <Pagination
-                  current={Math.floor(pagination.skip / pagination.take) + 1}
-                  pageSize={pagination.take}
-                  total={pagination.total}
-                  onChange={onPageChange}
-                  showSizeChanger
-                  pageSizeOptions={[5, 10, 20, 50]}
-                />
+                        return (
+                          <TableRow
+                            key={sale.id}
+                            className={`border-b ${getStatusRowColor(status)}`}
+                          >
+                            <TableCell className="text-center p-2 text-xs">
+                              {displayIndex}
+                            </TableCell>
+                            <TableCell className="text-center p-2 text-xs">
+                              {sale.invoiceNumber}
+                            </TableCell>
+                            <TableCell className="text-center p-2 text-xs">
+                              {formatDate(sale.invoiceDate)}
+                            </TableCell>
+                            <TableCell className="text-center p-2 text-xs">
+                              {sale.refineryName}
+                            </TableCell>
+                            <TableCell className="text-center p-2 text-xs">
+                              {sale.productSummary}
+                            </TableCell>
+                            <TableCell className="text-center p-2 text-xs">
+                              {formatQuantity(sale.quantity)}
+                            </TableCell>
+                            <TableCell className="text-center p-2 text-xs">
+                              {sale.taxPercentDisplay}
+                            </TableCell>
+                            <TableCell className="text-center p-2 text-xs">
+                              ₹{formatIndianCurrency(sale.vatAmount)}
+                            </TableCell>
+                            <TableCell className="text-center p-2 text-xs">
+                              ₹{formatIndianCurrency(sale.taxableAmount)}
+                            </TableCell>
+                            <TableCell className="text-center p-2 text-xs">
+                              <span
+                                className={`px-2 py-1 rounded-full text-xs font-medium ${
+                                  getStatusColor(status).bg
+                                } ${getStatusColor(status).text}`}
+                              >
+                                {status}
+                              </span>
+                            </TableCell>
+                            <TableCell className="text-center p-2 text-xs">
+                              {sale.challanId && sale.challanCount > 0 ? (
+                                <Button
+                                  type="link"
+                                  size="small"
+                                  onClick={() =>
+                                    openChallanModal(sale.challanId!)
+                                  }
+                                  className="text-blue-600 hover:text-blue-800 font-medium"
+                                >
+                                  {sale.challanCount}
+                                </Button>
+                              ) : (
+                                <span className="text-gray-400 text-xs">—</span>
+                              )}
+                            </TableCell>
+                            <TableCell className="text-center p-2 text-xs">
+                              <div className="flex gap-1 justify-center">
+                                <Button
+                                  size="small"
+                                  onClick={() =>
+                                    router.push(
+                                      `/dashboard/refinery_sales/view/${encryptURLData(sale.id.toString())}`,
+                                    )
+                                  }
+                                >
+                                  View
+                                </Button>
+                                {status === "SALE" && (
+                                  <Button
+                                    size="small"
+                                    danger
+                                    onClick={() => openDeleteModal(sale.id)}
+                                  >
+                                    Delete
+                                  </Button>
+                                )}
+                              </div>
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })}
+                    </TableBody>
+                  </Table>
+                </div>
+
+                {/* Pagination */}
+                {groupedSales.length > 0 && (
+                  <div className="flex justify-end mt-4">
+                    <Pagination
+                      current={
+                        Math.floor(pagination.skip / pagination.take) + 1
+                      }
+                      pageSize={pagination.take}
+                      total={pagination.total}
+                      onChange={onPageChange}
+                      showSizeChanger
+                      pageSizeOptions={[5, 10, 20, 50]}
+                    />
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="bg-white rounded shadow-sm border p-12 text-center">
+                <p className="text-gray-500">
+                  No refinery sales found for selected filters.
+                </p>
               </div>
             )}
-          </div>
-        ) : (
-          <div className="bg-white rounded shadow-sm border p-12 text-center">
-            <p className="text-gray-500">
-              No refinery sales found for current DVAT.
-            </p>
-          </div>
+          </>
         )}
 
         <Modal

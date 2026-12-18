@@ -636,13 +636,38 @@ const ReturnDashboard = () => {
 
   const novdec = (): boolean => {
     // Show Pay Challan button ONLY for FUEL commodity
-    // Check commodity from davtdata regardless of return01 status
     if (davtdata?.commodity == "FUEL") {
       return false;  // false = button shows
     }
     
-    // Hide button for all other commodities
-    return true;  // true = button hides
+    // Before October 2026: show button for all commodities
+    if (!year || !period) return true;
+    
+    const monthNames = [
+      "January",
+      "February",
+      "March",
+      "April",
+      "May",
+      "June",
+      "July",
+      "August",
+      "September",
+      "October",
+      "November",
+      "December",
+    ];
+    
+    const currentYear = parseInt(year);
+    const currentMonthIndex = monthNames.indexOf(period);
+    
+    // Before October 2026: show button (return false)
+    if (currentYear < 2026 || (currentYear === 2026 && currentMonthIndex < 10)) {
+      return false;
+    }
+    
+    // November 2026 onwards: hide button for all non-FUEL commodities (return true)
+    return true;
   };
 
   const ispayment = (): boolean => {

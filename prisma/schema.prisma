@@ -420,24 +420,25 @@ model wallet_history {
 }
 
 model liquor_wallet_history {
-  id             Int               @id @default(autoincrement())
-  dvatId         Int
-  dvat           dvat04            @relation(fields: [dvatId], references: [id])
-  sellerId       Int
-  seller         tin_number_master @relation(fields: [sellerId], references: [id])
-  type           WALLETTYPE
-  old_wallet     String
-  new_wallet     String
-  amount         String            @default("0")
-  invoice_number String
-  returns        String?
-  returns_01     returns_01        @relation(fields: [returns_01_id], references: [id])
-  returns_01_id  Int               @default(1)
-  status         Status            @default(ACTIVE)
-  createdAt      DateTime          @default(now())
-  updatedAt      DateTime          @updatedAt
-  deletedAt      DateTime?
-  walletRefunds  wallet_refund[]
+  id                    Int                     @id @default(autoincrement())
+  dvatId                Int
+  dvat                  dvat04                  @relation(fields: [dvatId], references: [id])
+  sellerId              Int
+  seller                tin_number_master       @relation(fields: [sellerId], references: [id])
+  type                  WALLETTYPE
+  old_wallet            String
+  new_wallet            String
+  amount                String                  @default("0")
+  invoice_number        String
+  returns               String?
+  returns_01            returns_01              @relation(fields: [returns_01_id], references: [id])
+  returns_01_id         Int                     @default(1)
+  status                Status                  @default(ACTIVE)
+  createdAt             DateTime                @default(now())
+  updatedAt             DateTime                @updatedAt
+  deletedAt             DateTime?
+  walletRefunds         wallet_refund[]
+  returnsEntryHistories returns_entry_history[]
 }
 
 model commodity {
@@ -680,6 +681,7 @@ model returns_01 {
   liquorWalletHistories liquor_wallet_history[]
   dailySales            daily_sale[]
   dailyPurchases        daily_purchase[]
+  returnsEntryHistories returns_entry_history[]
 
   @@index([createdById], map: "returns_01_createdById_fkey")
   @@index([deletedById], map: "returns_01_deletedById_fkey")
@@ -2190,6 +2192,19 @@ model wallet_refund {
   created_at              DateTime               @default(now())
   updated_at              DateTime               @updatedAt
   deleted_at              DateTime?
+}
+
+model returns_entry_history {
+  id                      Int                   @id @default(autoincrement())
+  pending_payment         String
+  cash_payment            String
+  old_amount              String
+  new_amount              String
+  amount                  String
+  returns                 returns_01            @relation(fields: [returnId], references: [id])
+  returnId                Int
+  liquor_wallet_history   liquor_wallet_history @relation(fields: [liquor_wallet_historyId], references: [id])
+  liquor_wallet_historyId Int
 }
 
 enum NotificationType {

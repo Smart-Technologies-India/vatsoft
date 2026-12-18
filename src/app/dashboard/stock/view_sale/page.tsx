@@ -532,18 +532,11 @@ const DocumentWiseDetails = () => {
     }
   };
 
-
-  const handleDeleteRestaurantLiquorItems = async (
-    group: GroupedDailySale,
-  ) => {
-    const itemsForDelete = group.records.filter(
-      (record) => !record.is_accept,
-    );
+  const handleDeleteRestaurantLiquorItems = async (group: GroupedDailySale) => {
+    const itemsForDelete = group.records.filter((record) => !record.is_accept);
 
     if (itemsForDelete.length === 0) {
-      toast.info(
-        "No items available for deletion in this group.",
-      );
+      toast.info("No items available for deletion in this group.");
       return;
     }
 
@@ -1098,14 +1091,6 @@ const DocumentWiseDetails = () => {
                     </Button>
                   )}
               </div>
-              <Button
-                onClick={() => {
-                  setIsGroupModalOpen(false);
-                  setSelectedGroup(null);
-                }}
-              >
-                Close
-              </Button>
             </div>
           )
         }
@@ -1897,18 +1882,20 @@ const DocumentWiseDetails = () => {
                                   group.records.some(
                                     (record) => !record.is_accept,
                                   ) && (
-                                  <button
-                                    onClick={async () => {
-                                      await handleDeleteRestaurantLiquorItems(
-                                        group,
-                                      );
-                                    }}
-                                    disabled={isDeleteLoading}
-                                    className="text-sm bg-red-500 hover:bg-red-600 disabled:opacity-50 text-white py-1 px-3 rounded"
-                                  >
-                                    {isDeleteLoading ? "Deleting..." : "Delete"}
-                                  </button>
-                                )}
+                                    <button
+                                      onClick={async () => {
+                                        await handleDeleteRestaurantLiquorItems(
+                                          group,
+                                        );
+                                      }}
+                                      disabled={isDeleteLoading}
+                                      className="text-sm bg-red-500 hover:bg-red-600 disabled:opacity-50 text-white py-1 px-3 rounded"
+                                    >
+                                      {isDeleteLoading
+                                        ? "Deleting..."
+                                        : "Delete"}
+                                    </button>
+                                  )}
                               </div>
                             }
                             title="Actions"
