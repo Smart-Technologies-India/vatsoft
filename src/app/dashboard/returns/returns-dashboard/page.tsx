@@ -637,12 +637,12 @@ const ReturnDashboard = () => {
   const novdec = (): boolean => {
     // Show Pay Challan button ONLY for FUEL commodity
     if (davtdata?.commodity == "FUEL") {
-      return false;  // false = button shows
+      return false; // false = button shows
     }
-    
+
     // Before October 2026: show button for all commodities
     if (!year || !period) return true;
-    
+
     const monthNames = [
       "January",
       "February",
@@ -657,15 +657,18 @@ const ReturnDashboard = () => {
       "November",
       "December",
     ];
-    
+
     const currentYear = parseInt(year);
     const currentMonthIndex = monthNames.indexOf(period);
-    
+
     // Before October 2026: show button (return false)
-    if (currentYear < 2026 || (currentYear === 2026 && currentMonthIndex < 10)) {
+    if (
+      currentYear < 2026 ||
+      (currentYear === 2026 && currentMonthIndex < 10)
+    ) {
       return false;
     }
-    
+
     // November 2026 onwards: hide button for all non-FUEL commodities (return true)
     return true;
   };
@@ -1448,25 +1451,25 @@ const ReturnDashboard = () => {
                             Preview for DVAT-17
                           </button>
                         ) : (
-                          // <button
-                          //   onClick={handlePreviewClick}
-                          //   className="py-1 px-4 border text-white text-xs rounded bg-[#162e57]"
-                          // >
-                          //   Preview for DVAT-16
-                          // </button>
-                          !(
-                            "November" === period &&
-                            ["RESTAURANT", "LIQUOR"].includes(
-                              davtdata?.commodity ?? "",
-                            )
-                          ) && (
-                            <button
-                              onClick={handlePreviewClick}
-                              className="py-1 px-4 border text-white text-xs rounded bg-[#162e57]"
-                            >
-                              Preview for DVAT-16
-                            </button>
-                          )
+                          <button
+                            onClick={handlePreviewClick}
+                            className="py-1 px-4 border text-white text-xs rounded bg-[#162e57]"
+                          >
+                            Preview for DVAT-16
+                          </button>
+                          // !(
+                          //   "November" === period &&
+                          //   ["RESTAURANT", "LIQUOR"].includes(
+                          //     davtdata?.commodity ?? "",
+                          //   )
+                          // ) && (
+                          //   <button
+                          //     onClick={handlePreviewClick}
+                          //     className="py-1 px-4 border text-white text-xs rounded bg-[#162e57]"
+                          //   >
+                          //     Preview for DVAT-16
+                          //   </button>
+                          // )
                         )}
                       </>
                     )}

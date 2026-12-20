@@ -31,6 +31,7 @@ import S2AdjustmentOfTax from "@/components/dvatreturn/8_s2adjustment";
 import CentralSales from "@/components/dvatreturn/9_centralsales";
 import FORM_DVAT_16 from "@/components/dvatreturn/10_fromdvat16";
 import AddPaymentSubmit from "@/action/return/addpaymentsubmit";
+import CheckWalletRefund from "@/action/return/checkwalletrefund";
 import {
   CentralSalesCalculation,
   NetTaxCalculation,
@@ -321,6 +322,25 @@ const Dvat16ReturnPreview = () => {
 
   const onSubmitPayment = async () => {
     if (return01 == null) return toast.error("There is not return from here");
+
+    if (
+      ["RESTAURANT", "LIQUOR"].includes(return01.dvat04.commodity ?? "") &&
+      ["November", "December"].includes(return01.month ?? "") &&
+      return01.year == "2026"
+    ) {
+      const refundCheck = await CheckWalletRefund({
+        dvatId: return01.dvat04Id,
+        returnId: return01.id,
+        month: return01.month ?? "",
+        year: return01.year,
+      });
+
+      if (!refundCheck.data) {
+        toast.error(refundCheck.message);
+        setPaymentSubmitBox(false);
+        return;
+      }
+    }
 
     const lastPayment = await CheckLastPayment({
       id: return01.id,
