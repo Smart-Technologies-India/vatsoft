@@ -26,6 +26,7 @@ import { getAuthenticatedUserId } from "@/action/auth/getuserid";
 import AddNil from "@/action/return/addnil";
 import ValidatePreviewData from "@/action/return/validatepreviewdata";
 import ServerTime from "@/action/servertime";
+import CheckWalletRefund from "@/action/return/checkwalletrefund";
 
 declare module "@tanstack/react-table" {
   interface ColumnMeta<TData extends RowData, TValue> {
@@ -857,6 +858,27 @@ const ReturnDashboard = () => {
       setValidationErrorMessage(validationResponse.message);
       setValidationErrorOpen(true);
       return;
+    }
+
+    // Check wallet refund for RESTAURANT and LIQUOR commodities in November/December 2026
+    if (return01 != null && davtdata) {
+      if (
+        ["RESTAURANT", "LIQUOR"].includes(davtdata.commodity ?? "") &&
+        ["November", "December"].includes(period ?? "") &&
+        year == "2026"
+      ) {
+        const refundCheck = await CheckWalletRefund({
+          dvatId: return01.dvat04Id,
+          returnId: return01.id,
+          month: period ?? "",
+          year: year,
+        });
+
+        if (!refundCheck.data) {
+          toast.error(refundCheck.message);
+          return;
+        }
+      }
     }
 
     // If validation passes, proceed with existing logic

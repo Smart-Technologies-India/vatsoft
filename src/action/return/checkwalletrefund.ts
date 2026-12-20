@@ -38,7 +38,7 @@ const CheckWalletRefund = async (
 
     return createResponse({
       message:
-        "Kindly request refund of october excess payment before filing november returns",
+        "Kindly request refund of october excess payment from payment -> refunds return before filing november returns.",
       functionname,
       data: false,
     });

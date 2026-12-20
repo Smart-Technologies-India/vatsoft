@@ -102,6 +102,14 @@ const GetUserDailySaleFiltered = async (
       return createPaginationResponse({
         message: "No Daily sale found. Please try again.",
         functionname,
+        data: [],
+        take: payload.take,
+        skip: 0,
+        total: 0,
+        summary: {
+          overallSummary: ZERO_SUMMARY,
+          filteredSummary: ZERO_SUMMARY,
+        },
       });
     }
 

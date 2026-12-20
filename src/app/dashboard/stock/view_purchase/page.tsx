@@ -5,7 +5,6 @@ import GroupAcceptSale from "@/action/stock/groupacceptsale";
 import DeletePurchase from "@/action/stock/deletepurchase";
 import GetPurchaseDeleteImpact from "@/action/stock/getpurchasedeleteimpact";
 import RejectAllPendingPurchase from "@/action/stock/rejectallpendingpurchase";
-import RejectPurchase from "@/action/stock/rejectpurchase";
 import BulkRejectPurchase from "@/action/stock/bulkrejectpurchase";
 import CheckStockUpdateSnapshot from "@/action/stock/checkstockupdatesnapshot";
 import GetUserDailyPurchase, {
@@ -151,6 +150,7 @@ const DocumentWiseDetails = () => {
     useState<boolean>(false);
   const [isStockSnapshotAcceptLoading, setIsStockSnapshotAcceptLoading] =
     useState<boolean>(false);
+  const purchaseFetchRequestId = useRef(0);
 
   const fetchPurchasePage = useCallback(
     async ({
@@ -161,6 +161,7 @@ const DocumentWiseDetails = () => {
       startDate,
       endDate,
       acceptFilter,
+      requestId,
     }: {
       dvatid: number;
       skip: number;
@@ -169,6 +170,7 @@ const DocumentWiseDetails = () => {
       startDate: string;
       endDate: string;
       acceptFilter: "all" | "pending" | "accepted";
+      requestId?: number;
     }) => {
       const response = await GetUserDailyPurchaseFiltered({
         dvatid,
@@ -179,6 +181,13 @@ const DocumentWiseDetails = () => {
         endDate,
         acceptStatusFilter: acceptFilter,
       });
+
+      if (
+        requestId !== undefined &&
+        requestId !== purchaseFetchRequestId.current
+      ) {
+        return response;
+      }
 
       if (response.status && response.data.result) {
         setDailyPurchase(response.data.result);
@@ -236,12 +245,13 @@ const DocumentWiseDetails = () => {
 
           // Check if stock_update_snapshot exists for this DVAT
           if (dvat_response.data.commodity === "RESTAURANT") {
-            const snapshotResponse = await CheckStockUpdateSnapshot({
+            void CheckStockUpdateSnapshot({
               dvatid: dvat_response.data.id,
+            }).then((snapshotResponse) => {
+              setStockSnapshotExists(
+                snapshotResponse.exists && snapshotResponse.count > 0,
+              );
             });
-            setStockSnapshotExists(
-              snapshotResponse.exists && snapshotResponse.count > 0,
-            );
           }
 
           // Set the selected period to current month (this will trigger the dateFilter update)
@@ -423,32 +433,10 @@ const DocumentWiseDetails = () => {
     return true;
   };
 
-  // Initial data load when DVAT is set and dateFilter is ready (from selectedPeriod)
-  // Clear data when dateFilter changes to ensure no stale data is shown
-  useEffect(() => {
-    if (!dvatdata?.id || !dateFilter.startDate) {
-      setDailyPurchase([]);
-      setFilteredPurchaseSummary(DEFAULT_PURCHASE_SUMMARY);
-      return;
-    }
-
-    const loadInitialData = async () => {
-      await fetchPurchasePage({
-        dvatid: dvatdata.id,
-        skip: 0,
-        take: pagination.take,
-        search: "",
-        startDate: dateFilter.startDate,
-        endDate: dateFilter.endDate,
-        acceptFilter: "all",
-      });
-    };
-
-    loadInitialData();
-  }, [dvatdata?.id, dateFilter.startDate, pagination.take, fetchPurchasePage]);
-
   useEffect(() => {
     if (!dvatdata?.id) return;
+
+    const requestId = ++purchaseFetchRequestId.current;
 
     const hasIncompleteRange =
       (dateFilter.startDate && !dateFilter.endDate) ||
@@ -460,9 +448,9 @@ const DocumentWiseDetails = () => {
 
     const timer = setTimeout(() => {
       const loadFilteredPage = async () => {
-        // Clear data first to show no data for the selected period if applicable
         setDailyPurchase([]);
         setFilteredPurchaseSummary(DEFAULT_PURCHASE_SUMMARY);
+        setPaginatin((prev) => ({ ...prev, skip: 0, total: 0 }));
 
         await fetchPurchasePage({
           dvatid: dvatdata.id,
@@ -472,6 +460,7 @@ const DocumentWiseDetails = () => {
           startDate: dateFilter.startDate,
           endDate: dateFilter.endDate,
           acceptFilter: acceptStatusFilter,
+          requestId,
         });
       };
 

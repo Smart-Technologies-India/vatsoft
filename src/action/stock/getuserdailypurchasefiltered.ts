@@ -108,6 +108,14 @@ const GetUserDailyPurchaseFiltered = async (
       return createPaginationResponse({
         message: "No Daily Purchase found. Please try again.",
         functionname,
+        data: [],
+        take: payload.take,
+        skip: 0,
+        total: 0,
+        summary: {
+          overallSummary: ZERO_SUMMARY,
+          filteredSummary: ZERO_SUMMARY,
+        },
       });
     }
 

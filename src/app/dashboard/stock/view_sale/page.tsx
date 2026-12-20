@@ -108,6 +108,7 @@ const DocumentWiseDetails = () => {
     startDate: string;
     endDate: string;
   }>({ startDate: "", endDate: "" });
+  const saleFetchRequestId = useRef(0);
   const [acceptStatusFilter, setAcceptStatusFilter] = useState<
     "all" | "pending" | "accepted"
   >("all");
@@ -411,8 +412,7 @@ const DocumentWiseDetails = () => {
           setDvatData(dvat_response.data);
           setWalletBalance(parseFloat(dvat_response.data.wallet || "0"));
 
-          // Load filed return periods in background
-          await loadFiledReturnPeriods(dvat_response.data.id);
+          void loadFiledReturnPeriods(dvat_response.data.id);
         }
       } finally {
         setIsLoading(false);
@@ -423,61 +423,65 @@ const DocumentWiseDetails = () => {
 
   const [isValidationDataReady, setIsValidationDataReady] = useState(false);
 
-  // OPTIMIZATION: Lazy load only when needed (removed auto-loading)
-  const isValidationDataLoaded = useRef(false);
+  const validationDataRequest = useRef<Promise<void> | null>(null);
   const loadValidationDataOnDemand = useCallback(async () => {
-    if (isValidationDataLoaded.current) return; // Skip if already loaded
-
-    try {
-      const [allDvatResponse, allTinMasterResponse] = await Promise.all([
-        GetAllDvat04({}),
-        GetAllTinNumberMaster(),
-      ]);
-
-      if (allDvatResponse.status && allDvatResponse.data) {
-        setAllDvatTinNumbers(
-          new Set(
-            allDvatResponse.data
-              .map((row) => row.tinNumber)
-              .filter((tin): tin is string => Boolean(tin))
-              .map(normalizeTin),
-          ),
-        );
-      } else {
-        setAllDvatTinNumbers(new Set());
-      }
-
-      if (allTinMasterResponse.status && allTinMasterResponse.data) {
-        setAllTinMasterTinNumbers(
-          new Set(
-            allTinMasterResponse.data
-              .map((row) => row.tin_number)
-              .filter((tin): tin is string => Boolean(tin))
-              .map(normalizeTin),
-          ),
-        );
-      } else {
-        setAllTinMasterTinNumbers(new Set());
-      }
-
-      isValidationDataLoaded.current = true;
-      setIsValidationDataReady(true);
-    } catch (error) {
-      setAllDvatTinNumbers(new Set());
-      setAllTinMasterTinNumbers(new Set());
-      isValidationDataLoaded.current = true;
-      setIsValidationDataReady(true);
+    if (isValidationDataReady) return;
+    if (validationDataRequest.current) {
+      await validationDataRequest.current;
+      return;
     }
-  }, []);
+
+    const request = (async () => {
+      try {
+        const [allDvatResponse, allTinMasterResponse] = await Promise.all([
+          GetAllDvat04({}),
+          GetAllTinNumberMaster(),
+        ]);
+
+        if (allDvatResponse.status && allDvatResponse.data) {
+          setAllDvatTinNumbers(
+            new Set(
+              allDvatResponse.data
+                .map((row) => row.tinNumber)
+                .filter((tin): tin is string => Boolean(tin))
+                .map(normalizeTin),
+            ),
+          );
+        } else {
+          setAllDvatTinNumbers(new Set());
+        }
+
+        if (allTinMasterResponse.status && allTinMasterResponse.data) {
+          setAllTinMasterTinNumbers(
+            new Set(
+              allTinMasterResponse.data
+                .map((row) => row.tin_number)
+                .filter((tin): tin is string => Boolean(tin))
+                .map(normalizeTin),
+            ),
+          );
+        } else {
+          setAllTinMasterTinNumbers(new Set());
+        }
+      } catch (error) {
+        console.error("Failed to load sale validation data:", error);
+        setAllDvatTinNumbers(new Set());
+        setAllTinMasterTinNumbers(new Set());
+      } finally {
+        setIsValidationDataReady(true);
+      }
+    })();
+
+    validationDataRequest.current = request;
+    await request;
+  }, [isValidationDataReady]);
 
   const canManualAcceptSale = useCallback(
     (tinNumber: string): boolean => {
       if (!tinNumber) return false;
 
-      // Trigger lazy load if not ready (will load in background)
       if (!isValidationDataReady) {
-        loadValidationDataOnDemand();
-        return false; // Return false while loading
+        return false;
       }
 
       const normalizedTin = normalizeTin(tinNumber);
@@ -492,7 +496,6 @@ const DocumentWiseDetails = () => {
       isValidationDataReady,
       allDvatTinNumbers,
       allTinMasterTinNumbers,
-      loadValidationDataOnDemand,
     ],
   );
 
@@ -641,48 +644,10 @@ const DocumentWiseDetails = () => {
     }
   };
 
-  // Initial data load when DVAT is set and dateFilter is ready (from selectedPeriod)
-  // Clear data when dateFilter changes to ensure no stale data is shown
-  useEffect(() => {
-    if (!dvatdata?.id || !dateFilter.startDate) {
-      setDailySale([]);
-      setFilteredSaleSummary(DEFAULT_SALE_SUMMARY);
-      return;
-    }
-
-    const loadInitialData = async () => {
-      const daily_sale_response = await GetUserDailySaleFiltered({
-        dvatid: dvatdata.id,
-        skip: 0,
-        take: pagination.take,
-        searchTerm: "",
-        startDate: dateFilter.startDate,
-        endDate: dateFilter.endDate,
-        acceptStatusFilter: "all",
-      });
-
-      if (daily_sale_response.status && daily_sale_response.data.result) {
-        setPaginatin({
-          skip: daily_sale_response.data.skip,
-          take: daily_sale_response.data.take,
-          total: daily_sale_response.data.total,
-        });
-        setDailySale(daily_sale_response.data.result);
-        const summary = daily_sale_response.data.summary as
-          | DailySaleFilteredSummary
-          | undefined;
-        setOverallSaleSummary(summary?.overallSummary ?? DEFAULT_SALE_SUMMARY);
-        setFilteredSaleSummary(
-          summary?.filteredSummary ?? DEFAULT_SALE_SUMMARY,
-        );
-      }
-    };
-
-    loadInitialData();
-  }, [dvatdata?.id, dateFilter.startDate, dateFilter.endDate, pagination.take]);
-
   useEffect(() => {
     if (!dvatdata?.id) return;
+
+    const requestId = ++saleFetchRequestId.current;
 
     // If only one of startDate/endDate is set, wait for the user to finish
     // selecting the range before firing the request. This prevents the page
@@ -698,9 +663,9 @@ const DocumentWiseDetails = () => {
 
     const timer = setTimeout(() => {
       const loadFilteredPage = async () => {
-        // Clear data first to show no data for the selected period if applicable
         setDailySale([]);
         setFilteredSaleSummary(DEFAULT_SALE_SUMMARY);
+        setPaginatin((prev) => ({ ...prev, skip: 0, total: 0 }));
 
         const daily_sale_response = await GetUserDailySaleFiltered({
           dvatid: dvatdata.id,
@@ -711,6 +676,8 @@ const DocumentWiseDetails = () => {
           endDate: dateFilter.endDate,
           acceptStatusFilter,
         });
+
+        if (requestId !== saleFetchRequestId.current) return;
 
         if (daily_sale_response.status && daily_sale_response.data.result) {
           setDailySale(daily_sale_response.data.result);
@@ -728,6 +695,11 @@ const DocumentWiseDetails = () => {
           setFilteredSaleSummary(
             summary?.filteredSummary ?? DEFAULT_SALE_SUMMARY,
           );
+        } else {
+          setDailySale([]);
+          setPaginatin((prev) => ({ ...prev, skip: 0, total: 0 }));
+          setOverallSaleSummary(DEFAULT_SALE_SUMMARY);
+          setFilteredSaleSummary(DEFAULT_SALE_SUMMARY);
         }
       };
 
@@ -1901,9 +1873,12 @@ const DocumentWiseDetails = () => {
                             title="Actions"
                             trigger="click"
                             open={!!openPopovers[index]}
-                            onOpenChange={(newOpen) =>
-                              handleOpenChange(newOpen, index)
-                            }
+                            onOpenChange={(newOpen) => {
+                              handleOpenChange(newOpen, index);
+                              if (newOpen) {
+                                void loadValidationDataOnDemand();
+                              }
+                            }}
                           >
                             <button className="text-sm bg-white border hover:border-blue-500 hover:text-blue-500 text-[#172e57] py-1 px-4">
                               Actions
