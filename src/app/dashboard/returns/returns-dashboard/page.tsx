@@ -1473,25 +1473,25 @@ const ReturnDashboard = () => {
                             Preview for DVAT-17
                           </button>
                         ) : (
-                          <button
-                            onClick={handlePreviewClick}
-                            className="py-1 px-4 border text-white text-xs rounded bg-[#162e57]"
-                          >
-                            Preview for DVAT-16
-                          </button>
-                          // !(
-                          //   "November" === period &&
-                          //   ["RESTAURANT", "LIQUOR"].includes(
-                          //     davtdata?.commodity ?? "",
-                          //   )
-                          // ) && (
-                          //   <button
-                          //     onClick={handlePreviewClick}
-                          //     className="py-1 px-4 border text-white text-xs rounded bg-[#162e57]"
-                          //   >
-                          //     Preview for DVAT-16
-                          //   </button>
-                          // )
+                          // <button
+                          //   onClick={handlePreviewClick}
+                          //   className="py-1 px-4 border text-white text-xs rounded bg-[#162e57]"
+                          // >
+                          //   Preview for DVAT-16
+                          // </button>
+                          !(
+                            "November" === period &&
+                            ["RESTAURANT", "LIQUOR"].includes(
+                              davtdata?.commodity ?? "",
+                            )
+                          ) && (
+                            <button
+                              onClick={handlePreviewClick}
+                              className="py-1 px-4 border text-white text-xs rounded bg-[#162e57]"
+                            >
+                              Preview for DVAT-16
+                            </button>
+                          )
                         )}
                       </>
                     )}
