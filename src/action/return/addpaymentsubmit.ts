@@ -284,9 +284,6 @@ const AddPaymentSubmit = async (
           let newWalletBalance: number;
           let transactionType: "DEBIT" | "CREDIT";
 
-          console.log(currentWalletBalance);
-          console.log("Final amount:", Math.abs(final));
-
           if (currentWalletBalance - Math.abs(final) < 0) {
             throw new Error(
               "Wallet balance insufficient for this transaction kindly contact administrator.",
