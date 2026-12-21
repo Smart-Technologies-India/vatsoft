@@ -22,7 +22,6 @@ const CheckWalletRefund = async (
     const walletRefund = await prisma.wallet_refund.findFirst({
       where: {
         dvatId: payload.dvatId,
-        returnId: payload.returnId,
         status: WalletStatus.APPROVED,
         deleted_at: null,
       },
