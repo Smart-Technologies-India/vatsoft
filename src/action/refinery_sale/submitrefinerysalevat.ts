@@ -163,6 +163,14 @@ const SubmitRefinerySaleVat = async (
           invoice_number: targetSale.invoice_number,
         },
       });
+
+      await prisma.refinery_sale.update({
+        where: { id: targetSale.id },
+        data: {
+          refinery_status: "VATPAID",
+          updatedById: currentUserId,
+        },
+      });
     }
 
     return createResponse({
