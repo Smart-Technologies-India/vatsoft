@@ -63,22 +63,35 @@ const CreateWalletRefund = async (): Promise<
       filedReturn = await prisma.returns_01.findFirst({
         where: {
           dvat04Id: dvatId,
-          month: "OCTOBER",
+          month: "NOVEMBER",
           year: "2026",
           file_status: "ACTIVE",
           status: { not: "DUE" },
           deletedAt: null,
         },
       });
-
       if (!filedReturn) {
-        return {
-          status: false,
-          data: null,
-          message:
-            "October 2026 return must be filed before creating a refund request",
-          functionname,
-        } as any;
+        // Check for October 2026 filed return
+        filedReturn = await prisma.returns_01.findFirst({
+          where: {
+            dvat04Id: dvatId,
+            month: "OCTOBER",
+            year: "2026",
+            file_status: "ACTIVE",
+            status: { not: "DUE" },
+            deletedAt: null,
+          },
+        });
+
+        if (!filedReturn) {
+          return {
+            status: false,
+            data: null,
+            message:
+              "October 2026 return must be filed before creating a refund request",
+            functionname,
+          } as any;
+        }
       }
     } else if (dvat.frequencyFilings === "QUARTERLY") {
       // Check for September 2026 filed return
