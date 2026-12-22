@@ -49,11 +49,10 @@ const CheckFiledReturnStatus = async (payload: {
     let filedReturn = null;
 
     if (dvat.frequencyFilings === "MONTHLY") {
-      // Check for October 2026 return (October should be filed for monthly)
       filedReturn = await prisma.returns_01.findFirst({
         where: {
           dvat04Id: payload.dvatId,
-          month: "OCTOBER",
+          month: "NOVEMBER",
           year: "2026",
           deletedAt: null,
         },
@@ -68,6 +67,28 @@ const CheckFiledReturnStatus = async (payload: {
           cash_payment: true,
         },
       });
+
+      if (!filedReturn) {
+        // Check for October 2026 return (October should be filed for monthly)
+        filedReturn = await prisma.returns_01.findFirst({
+          where: {
+            dvat04Id: payload.dvatId,
+            month: "OCTOBER",
+            year: "2026",
+            deletedAt: null,
+          },
+          select: {
+            id: true,
+            month: true,
+            quarter: true,
+            year: true,
+            status: true,
+            rr_number: true,
+            pending_payment: true,
+            cash_payment: true,
+          },
+        });
+      }
     } else if (dvat.frequencyFilings === "QUARTERLY") {
       // Check for September 2026 return (September should be filed for quarterly)
       filedReturn = await prisma.returns_01.findFirst({
