@@ -66,7 +66,14 @@ const CreateWalletRefund = async (): Promise<
           month: "NOVEMBER",
           year: "2026",
           file_status: "ACTIVE",
-          status: { not: "DUE" },
+          OR: [
+            {
+              status: "PAID",
+            },
+            {
+              status: "LATE",
+            },
+          ],
           deletedAt: null,
         },
       });
@@ -78,7 +85,14 @@ const CreateWalletRefund = async (): Promise<
             month: "OCTOBER",
             year: "2026",
             file_status: "ACTIVE",
-            status: { not: "DUE" },
+            OR: [
+              {
+                status: "PAID",
+              },
+              {
+                status: "LATE",
+              },
+            ],
             deletedAt: null,
           },
         });
