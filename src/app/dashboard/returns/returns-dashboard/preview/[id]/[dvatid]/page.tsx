@@ -643,6 +643,19 @@ const Dvat16ReturnPreview = () => {
                         </td>
                       </tr>
                     ))}
+                    <tr>
+                      <td>Total Challan: </td>
+                      <td>{paidChallans.length}</td>
+                      <td></td>
+                      <td>Total Amount</td>
+                      <td>
+                        {paidChallans.reduce(
+                          (total, entry) =>
+                            total + (Number(entry.total_tax_amount ?? 0) || 0),
+                          0,
+                        )}
+                      </td>
+                    </tr>
                     {/* {paidChallans.length === 0 && (
                   <tr className="w-full">
                     <td className="border border-black px-2 leading-4 text-[0.6rem]">

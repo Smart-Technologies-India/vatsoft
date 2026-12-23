@@ -179,7 +179,9 @@ const AdminDvat16ReturnPreview = () => {
 
           quarterResponses.forEach((quarterResponse: any) => {
             if (quarterResponse?.status && quarterResponse?.data) {
-              if (quarterResponse.data.returns_01.month === selectedReturn.month) {
+              if (
+                quarterResponse.data.returns_01.month === selectedReturn.month
+              ) {
                 // Current selected month goes first
                 mergedEntries = [
                   ...quarterResponse.data.returns_entry,
@@ -630,6 +632,19 @@ const AdminDvat16ReturnPreview = () => {
                         </td>
                       </tr>
                     ))}
+                    <tr>
+                      <td>Total Challan: </td>
+                      <td>{paidChallans.length}</td>
+                      <td></td>
+                      <td>Total Amount</td>
+                      <td>
+                        {paidChallans.reduce(
+                          (total, entry) =>
+                            total + (Number(entry.total_tax_amount ?? 0) || 0),
+                          0,
+                        )}
+                      </td>
+                    </tr>
                   </tbody>
                 </table>
               </>
