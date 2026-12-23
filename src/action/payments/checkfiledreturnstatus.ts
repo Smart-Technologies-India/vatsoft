@@ -55,6 +55,14 @@ const CheckFiledReturnStatus = async (payload: {
           month: "NOVEMBER",
           year: "2026",
           deletedAt: null,
+          OR: [
+            {
+              status: "PAID",
+            },
+            {
+              status: "LATE",
+            },
+          ],
         },
         select: {
           id: true,
