@@ -92,6 +92,9 @@ export const PayByWalletLiquor = async (input: {
 
     // Create or skip wallet history entry based on existing data
     if (!existingWalletHistory) {
+      const month = new Date(input.invoiceDate).toLocaleString("default", {
+        month: "long",
+      });
       await prisma.liquor_wallet_history.create({
         data: {
           dvatId: dvatId,
@@ -102,6 +105,7 @@ export const PayByWalletLiquor = async (input: {
           invoice_number: invoiceNumberForHistory,
           status: "ACTIVE",
           amount: walletDeduction.toFixed(2),
+          returns: `${dvatId}-${month}`,
         },
       });
     }

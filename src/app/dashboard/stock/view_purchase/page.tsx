@@ -1304,8 +1304,9 @@ const DocumentWiseDetails = () => {
                 </TableBody>
               </Table>
             </div>
-            {/* if date is before then 1 nov 2026 then show paragraph  */}
-            {new Date("2026-11-01") > selectedGroup.invoice_date ? (
+
+            {(dvatdata?.frequencyFilings == "MONTHLY" && new Date("2026-11-01") > selectedGroup.invoice_date) ||
+            !["RESTAURANT", "LIQUOR"].includes(dvatdata?.commodity ?? "") ? (
               <div className="mt-4 p-3 bg-gray-50 rounded">
                 <div className="grid grid-cols-3 gap-2">
                   <div>
@@ -1329,123 +1330,75 @@ const DocumentWiseDetails = () => {
                 </div>
               </div>
             ) : (
-              <>
-                {!["RESTAURANT", "LIQUOR"].includes(
-                  dvatdata?.commodity ?? "",
-                ) && (
-                  <div className="mt-4 p-3 bg-gray-50 rounded">
-                    <div className="grid grid-cols-3 gap-2">
-                      <div>
-                        <p className="text-xs text-gray-600">
-                          Total Taxable Value
-                        </p>
-                        <p className="font-semibold">
-                          ₹{formatIndianNumber(selectedGroup.totalTaxableValue)}
-                        </p>
-                      </div>
-                      <div>
-                        <p className="text-xs text-gray-600">
-                          Total VAT Amount
-                        </p>
-                        <p className="font-semibold">
-                          ₹{formatIndianNumber(selectedGroup.totalVatAmount)}
-                        </p>
-                      </div>
-                      <div>
-                        <p className="text-xs text-gray-600">
-                          Total Invoice Value
-                        </p>
-                        <p className="font-semibold">
-                          ₹{formatIndianNumber(selectedGroup.totalInvoiceValue)}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {["RESTAURANT", "LIQUOR"].includes(
-                  dvatdata?.commodity ?? "",
-                ) && (
-                  <div className="mt-4 p-3 bg-yellow-50 rounded border border-yellow-200">
-                    <p className="text-xs text-gray-600 font-semibold mb-2">
-                      VAT Summary
+              <div className="mt-4 p-3 bg-yellow-50 rounded border border-yellow-200">
+                <p className="text-xs text-gray-600 font-semibold mb-2">
+                  VAT Summary
+                </p>
+                <div className="grid grid-cols-4 gap-2">
+                  <div>
+                    <p className="text-xs text-gray-600">Total Taxable Value</p>
+                    <p className="font-semibold">
+                      ₹
+                      {formatIndianNumber(
+                        selectedGroup.records.reduce((total, record) => {
+                          const mrp = parseFloat(
+                            record.commodity_master.mrp || "0",
+                          );
+                          const crateSize = parseInt(
+                            record.commodity_master.crate_size.toString() ||
+                              "1",
+                          );
+                          const quantity = record.quantity;
+                          return (
+                            total +
+                            (crateSize > 0 ? (mrp / crateSize) * quantity : 0)
+                          );
+                        }, 0),
+                      )}
                     </p>
-                    <div className="grid grid-cols-4 gap-2">
-                      <div>
-                        <p className="text-xs text-gray-600">
-                          Total Taxable Value
-                        </p>
-                        <p className="font-semibold">
-                          ₹
-                          {formatIndianNumber(
-                            selectedGroup.records.reduce((total, record) => {
-                              const mrp = parseFloat(
-                                record.commodity_master.mrp || "0",
-                              );
-                              const crateSize = parseInt(
-                                record.commodity_master.crate_size.toString() ||
-                                  "1",
-                              );
-                              const quantity = record.quantity;
-                              return (
-                                total +
-                                (crateSize > 0
-                                  ? (mrp / crateSize) * quantity
-                                  : 0)
-                              );
-                            }, 0),
-                          )}
-                        </p>
-                      </div>
-                      <div>
-                        <p className="text-xs text-gray-600">
-                          Total VAT Amount
-                        </p>
-                        <p className="font-semibold">
-                          ₹
-                          {formatIndianNumber(
-                            selectedGroup.records.reduce((total, record) => {
-                              const mrp = parseFloat(
-                                record.commodity_master.mrp || "0",
-                              );
-                              const crateSize = parseInt(
-                                record.commodity_master.crate_size.toString() ||
-                                  "1",
-                              );
-                              const quantity = record.quantity;
-                              const taxableValue =
-                                crateSize > 0
-                                  ? (mrp / crateSize) * quantity
-                                  : 0;
-                              return total + taxableValue / 6;
-                            }, 0),
-                          )}
-                        </p>
-                      </div>
-                      <div>
-                        <p className="text-xs text-gray-600">
-                          Less Input Tax Credit (ITC)
-                        </p>
-                        <p className="font-semibold">
-                          ₹{formatIndianNumber(selectedGroup.totalVatAmount)}
-                        </p>
-                      </div>
-                      <div>
-                        <p className="text-xs text-gray-600">VAT Payable</p>
-                        <p className="font-semibold text-orange-600">
-                          ₹
-                          {formatIndianNumber(
-                            Math.max(0, Math.round(calculateVatPayable())),
-                          )}
-                        </p>
-                      </div>
-                    </div>
                   </div>
-                )}
-              </>
+                  <div>
+                    <p className="text-xs text-gray-600">Total VAT Amount</p>
+                    <p className="font-semibold">
+                      ₹
+                      {formatIndianNumber(
+                        selectedGroup.records.reduce((total, record) => {
+                          const mrp = parseFloat(
+                            record.commodity_master.mrp || "0",
+                          );
+                          const crateSize = parseInt(
+                            record.commodity_master.crate_size.toString() ||
+                              "1",
+                          );
+                          const quantity = record.quantity;
+                          const taxableValue =
+                            crateSize > 0 ? (mrp / crateSize) * quantity : 0;
+                          return total + taxableValue / 6;
+                        }, 0),
+                      )}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-gray-600">
+                      Less Input Tax Credit (ITC)
+                    </p>
+                    <p className="font-semibold">
+                      ₹{formatIndianNumber(selectedGroup.totalVatAmount)}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-gray-600">VAT Payable</p>
+                    <p className="font-semibold text-orange-600">
+                      ₹
+                      {formatIndianNumber(
+                        Math.max(0, Math.round(calculateVatPayable())),
+                      )}
+                    </p>
+                  </div>
+                </div>
+              </div>
             )}
 
-            {/* {selectedGroup.records.some((r) => canAcceptRecord(r)) && ( */}
             <div className="mt-4 flex justify-end gap-2">
               {!["RESTAURANT", "LIQUOR"].includes(dvatdata?.commodity ?? "") &&
                 new Date(selectedGroup.invoice_date) >=
@@ -1469,7 +1422,9 @@ const DocumentWiseDetails = () => {
                       : "Accept All"}
                   </button>
                 )}
-              {selectedGroup.records.some((r) => r.payment_status == "PAID") &&
+
+              {dvatdata?.frequencyFilings === "MONTHLY" &&
+                selectedGroup.records.some((r) => r.payment_status == "PAID") &&
                 selectedGroup.records.some((r) => canAcceptRecord(r)) &&
                 new Date(selectedGroup.invoice_date) <
                   new Date("2026-11-01") && (
@@ -1516,71 +1471,80 @@ const DocumentWiseDetails = () => {
                   {isGroupRejectLoading ? "Rejecting..." : "Reject All"}
                 </button>
               )}
-              {new Date(selectedGroup.invoice_date) >= new Date("2026-11-01") &&
+
+              {(dvatdata?.frequencyFilings === "QUARTERLY" &&
+                selectedGroup.records.some(
+                  (r) => r.invoice_date >= new Date("2026-10-01"),
+                ) &&
+                selectedGroup.records.some(
+                  (r) => r.invoice_date < new Date("2026-11-01"),
+                ) &&
+                selectedGroup.records.some((r) => r.payment_status == "PAID") &&
+                selectedGroup.records.some((r) => !r.is_accept)) ||
+              (new Date(selectedGroup.invoice_date) >= new Date("2026-11-01") &&
                 ["RESTAURANT", "LIQUOR"].includes(dvatdata?.commodity ?? "") &&
                 selectedGroup.records.some((r) => r.payment_status == "PAID") &&
-                selectedGroup.records.some((r) => !r.is_accept) && (
-                  <>
-                    {calculateVatPayable() <= 0 ? (
-                      // Show Accept All button when VAT Payable is 0 or negative
-                      <button
-                        disabled={
-                          isGroupAcceptLoading || isStockSnapshotAcceptLoading
-                        }
-                        onClick={
-                          stockSnapshotExists &&
-                          dvatdata?.commodity === "RESTAURANT"
-                            ? handleAcceptSnapshotAll
-                            : handleAcceptGroupAll
-                        }
-                        className="text-sm bg-rose-500 hover:bg-rose-600 disabled:opacity-50 text-white py-1.5 px-4 rounded"
-                      >
-                        {isGroupAcceptLoading || isStockSnapshotAcceptLoading
-                          ? "Accepting..."
-                          : "Accept All"}
-                      </button>
-                    ) : (
-                      // Show payment buttons when VAT Payable is positive
-                      <>
-                        {isWalletPaid ? (
-                          <div className="text-sm text-green-600 flex items-center gap-2">
-                            ✅ Payment Successful!
-                          </div>
-                        ) : (
-                          <>
-                            {walletBalance < calculateVatPayable() - 0.01 && (
-                              <div className="text-xs text-red-600 flex items-center">
-                                ⚠️ Insufficient wallet balance (₹
-                                {walletBalance.toFixed(2)})
-                              </div>
-                            )}
-                            <button
-                              onClick={handlePayByWallet}
-                              disabled={
-                                isWalletPaymentLoading ||
-                                walletBalance < calculateVatPayable() - 0.01
-                              }
-                              className="text-sm bg-green-500 hover:bg-green-600 disabled:opacity-50 text-white py-1.5 px-4 rounded"
-                            >
-                              {isWalletPaymentLoading
-                                ? "Processing..."
-                                : "Pay Using Wallet"}
-                            </button>
-                            <button
-                              disabled={isPayVatLoading || isGroupAcceptLoading}
-                              onClick={handlePayVat}
-                              className="text-sm bg-rose-500 hover:bg-rose-600 disabled:opacity-50 text-white py-1.5 px-4 rounded"
-                            >
-                              {isPayVatLoading || isGroupAcceptLoading
-                                ? "Please wait..."
-                                : "Recharge Wallet"}
-                            </button>
-                          </>
-                        )}
-                      </>
-                    )}
-                  </>
-                )}
+                selectedGroup.records.some((r) => !r.is_accept)) ? (
+                <>
+                  {calculateVatPayable() <= 0 ? (
+                    // Show Accept All button when VAT Payable is 0 or negative
+                    <button
+                      disabled={
+                        isGroupAcceptLoading || isStockSnapshotAcceptLoading
+                      }
+                      onClick={
+                        stockSnapshotExists &&
+                        dvatdata?.commodity === "RESTAURANT"
+                          ? handleAcceptSnapshotAll
+                          : handleAcceptGroupAll
+                      }
+                      className="text-sm bg-rose-500 hover:bg-rose-600 disabled:opacity-50 text-white py-1.5 px-4 rounded"
+                    >
+                      {isGroupAcceptLoading || isStockSnapshotAcceptLoading
+                        ? "Accepting..."
+                        : "Accept All123"}
+                    </button>
+                  ) : (
+                    <>
+                      {isWalletPaid ? (
+                        <div className="text-sm text-green-600 flex items-center gap-2">
+                          ✅ Payment Successful!
+                        </div>
+                      ) : (
+                        <>
+                          {walletBalance < calculateVatPayable() - 0.01 && (
+                            <div className="text-xs text-red-600 flex items-center">
+                              ⚠️ Insufficient wallet balance (₹
+                              {walletBalance.toFixed(2)})
+                            </div>
+                          )}
+                          <button
+                            onClick={handlePayByWallet}
+                            disabled={
+                              isWalletPaymentLoading ||
+                              walletBalance < calculateVatPayable() - 0.01
+                            }
+                            className="text-sm bg-green-500 hover:bg-green-600 disabled:opacity-50 text-white py-1.5 px-4 rounded"
+                          >
+                            {isWalletPaymentLoading
+                              ? "Processing..."
+                              : "Pay Using Wallet"}
+                          </button>
+                          <button
+                            disabled={isPayVatLoading || isGroupAcceptLoading}
+                            onClick={handlePayVat}
+                            className="text-sm bg-rose-500 hover:bg-rose-600 disabled:opacity-50 text-white py-1.5 px-4 rounded"
+                          >
+                            {isPayVatLoading || isGroupAcceptLoading
+                              ? "Please wait..."
+                              : "Recharge Wallet"}
+                          </button>
+                        </>
+                      )}
+                    </>
+                  )}
+                </>
+              ) : null}
             </div>
             {/* )} */}
           </div>
@@ -1801,11 +1765,11 @@ const DocumentWiseDetails = () => {
                                 setToolbarActionsOpen(false);
 
                                 for (const purchase of dailyPurchase) {
-                                 
                                   if (
                                     ["RESTAURANT", "LIQUOR"].includes(
                                       dvatdata?.commodity ?? "",
-                                    ) && purchase.records.some(
+                                    ) &&
+                                    purchase.records.some(
                                       (record) =>
                                         new Date(record.invoice_date) >
                                         new Date("2026-10-31"),

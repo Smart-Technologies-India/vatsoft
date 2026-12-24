@@ -632,12 +632,19 @@ const AdminDvat16ReturnPreview = () => {
                         </td>
                       </tr>
                     ))}
-                    <tr>
-                      <td>Total Challan: </td>
-                      <td>{paidChallans.length}</td>
-                      <td></td>
-                      <td>Total Amount</td>
-                      <td>
+                    <tr className="w-full">
+                      <td className="border border-black px-2 leading-4 text-[0.6rem]">
+                        Total Challan:{" "}
+                      </td>
+                      <td className="border border-black px-2 leading-4 text-[0.6rem]">
+                        {paidChallans.length}
+                      </td>
+                      <td className="border border-black px-2 leading-4 text-[0.6rem]"
+                      ></td>
+                      <td className="border border-black px-2 leading-4 text-[0.6rem]">
+                        Total Amount
+                      </td>
+                      <td className="border border-black px-2 leading-4 text-[0.6rem]">
                         {paidChallans.reduce(
                           (total, entry) =>
                             total + (Number(entry.total_tax_amount ?? 0) || 0),
