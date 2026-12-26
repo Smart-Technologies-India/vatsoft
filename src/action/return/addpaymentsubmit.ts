@@ -286,13 +286,12 @@ const AddPaymentSubmit = async (
           let newWalletBalance: number;
           let transactionType: "DEBIT" | "CREDIT";
 
-          if (currentWalletBalance - Math.abs(final) < 0) {
-            throw new Error(
-              "Wallet balance insufficient for this transaction kindly contact administrator.",
-            );
-          }
-
           if (final < 0) {
+            if (currentWalletBalance - Math.abs(final) < 0) {
+              throw new Error(
+                "Wallet balance insufficient for this transaction kindly contact administrator.",
+              );
+            }
             // Negative: debit from wallet
             transactionType = "DEBIT";
             newWalletBalance = currentWalletBalance - Math.abs(final);
