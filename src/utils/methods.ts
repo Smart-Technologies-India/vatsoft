@@ -3,6 +3,7 @@ import { AppRouterInstance } from "next/dist/shared/lib/app-router-context.share
 import { FieldErrors, FieldValues } from "react-hook-form";
 import { toast } from "react-toastify";
 import ServerTime from "@/action/servertime";
+import { ReturnType, Status, Quarter, Prisma } from "@prisma/client";
 
 const due_date_of_month = 28;
 
@@ -278,7 +279,6 @@ export { validateAadharCard, validatePanCard };
 const onFormError = <T extends FieldValues>(error: FieldErrors<T>) => {
   const firstErrorMessage = Object.values(error)[0]?.message;
 
-
   setTimeout(() => {
     if (firstErrorMessage) {
       const errorElement = Array.from(document.querySelectorAll("p")).find(
@@ -442,3 +442,146 @@ const trimextraString = (value: string, index: number): string => {
 };
 
 export { trimextraString };
+
+const getQuarter = (month: string): Quarter => {
+  const quarterMap: Record<string, Quarter> = {
+    April: "QUARTER1",
+    May: "QUARTER1",
+    June: "QUARTER1",
+    July: "QUARTER2",
+    August: "QUARTER2",
+    September: "QUARTER2",
+    October: "QUARTER3",
+    November: "QUARTER3",
+    December: "QUARTER3",
+    January: "QUARTER4",
+    February: "QUARTER4",
+    March: "QUARTER4",
+  };
+  return quarterMap[month] || "QUARTER1";
+};
+
+// Helper function to find or create returns_01 for a given invoice date
+const getOrCreateReturns01 = async (
+  invoiceDate: Date,
+  dvatId: number,
+  userId: number,
+  tx: Prisma.TransactionClient,
+): Promise<number> => {
+  const monthNames = [
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+  ];
+
+  let startYear = invoiceDate.getFullYear().toString();
+  let startMonth = monthNames[invoiceDate.getMonth()];
+  let currentYear = startYear;
+  let currentMonth = startMonth;
+
+  // Look for an unpaid return or create one in a month without any return
+  for (let i = 0; i < 12; i++) {
+    // Try to find an unpaid return for current month/year
+    const unpaidExisting = await tx.returns_01.findFirst({
+      where: {
+        year: currentYear,
+        month: currentMonth,
+        dvat04Id: dvatId,
+        rr_number: "",
+        deletedAt: null,
+        deletedById: null,
+      },
+    });
+
+    if (unpaidExisting) {
+      return unpaidExisting.id;
+    }
+
+    // Check if ANY return exists for this month (paid or unpaid)
+    const anyExisting = await tx.returns_01.findFirst({
+      where: {
+        year: currentYear,
+        month: currentMonth,
+        dvat04Id: dvatId,
+        deletedAt: null,
+        deletedById: null,
+      },
+    });
+
+    // If no return exists at all, create an unpaid one here
+    if (!anyExisting) {
+      const quarter = getQuarter(currentMonth);
+      const newReturn = await tx.returns_01.create({
+        data: {
+          rr_number: "",
+          return_type: ReturnType.ORIGINAL,
+          year: currentYear,
+          month: currentMonth,
+          quarter,
+          dvat04Id: dvatId,
+          filing_datetime: new Date(),
+          file_status: Status.ACTIVE,
+          total_tax_amount: "0",
+          status: Status.ACTIVE,
+          createdById: userId,
+        },
+      });
+      return newReturn.id;
+    }
+
+    // Current month has a paid return, move to next month
+    const monthIndex = monthNames.indexOf(currentMonth);
+
+    if (monthIndex === 11) {
+      // December -> January of next year
+      currentYear = (parseInt(currentYear) + 1).toString();
+      currentMonth = monthNames[0]; // January
+    } else {
+      currentMonth = monthNames[monthIndex + 1];
+    }
+  }
+
+  // This should rarely happen - if we've looped 12 months and not found any unpaid or empty month
+  // Create a new one for the next month
+  const monthIndex = monthNames.indexOf(currentMonth);
+  let newYear = currentYear;
+  let newMonth = currentMonth;
+
+  if (monthIndex === 11) {
+    newYear = (parseInt(currentYear) + 1).toString();
+    newMonth = monthNames[0]; // January
+  } else {
+    newMonth = monthNames[monthIndex + 1];
+  }
+
+  const quarter = getQuarter(newMonth);
+
+  const newReturn = await tx.returns_01.create({
+    data: {
+      rr_number: "",
+      return_type: ReturnType.ORIGINAL,
+      year: newYear,
+      month: newMonth,
+      quarter,
+      dvat04Id: dvatId,
+      filing_datetime: new Date(),
+      file_status: Status.ACTIVE,
+      total_tax_amount: "0",
+      status: Status.ACTIVE,
+      createdById: userId,
+    },
+  });
+
+  return newReturn.id;
+};
+
+export { getOrCreateReturns01, getQuarter };

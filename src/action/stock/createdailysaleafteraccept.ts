@@ -3,6 +3,7 @@
 import prisma from "../../../prisma/database";
 import { getCurrentUserId, getCurrentDvatId } from "@/lib/auth";
 import { ApiResponseType, createResponse } from "@/models/response";
+import { getOrCreateReturns01 } from "@/utils/methods";
 import { customAlphabet } from "nanoid";
 
 interface CreateDailySaleAfterAcceptInput {
@@ -33,10 +34,10 @@ export default async function CreateDailySaleAfterAccept(
 ): Promise<ApiResponseType<any>> {
   const functionname = "CreateDailySaleAfterAccept";
   try {
-    const userId = await getCurrentUserId();
+    const currentUserId = await getCurrentUserId();
     const currentDvatId = await getCurrentDvatId();
 
-    if (!userId || !currentDvatId) {
+    if (!currentUserId || !currentDvatId) {
       return createResponse({
         message: "Unauthorized access",
         functionname,
@@ -103,6 +104,14 @@ export default async function CreateDailySaleAfterAccept(
     const nanoid = customAlphabet("1234567890abcdefghijklmnopqrstunvxyz", 12);
     const urnNumber = nanoid();
 
+    // Get or create returns_01 for this invoice date
+    const returns01Id = await getOrCreateReturns01(
+      input.invoice_date,
+      currentDvatId,
+      currentUserId,
+      prisma,
+    );
+
     // Create the daily sale record (always create new, don't merge with existing)
     const dailySale = await prisma.daily_sale.create({
       data: {
@@ -124,7 +133,7 @@ export default async function CreateDailySaleAfterAccept(
         is_h_export: input.is_h_export,
         is_against_e1: input.is_against_e1,
         is_exempt6_2: input.is_exempt6_2,
-        createdById: userId,
+        createdById: currentUserId,
         is_dvat_31: false,
         is_local:
           purchaserTin.tin_number.startsWith("25") ||
@@ -132,6 +141,7 @@ export default async function CreateDailySaleAfterAccept(
         is_accept: input.is_accept,
         is_paid: input.is_paid,
         urn_number: urnNumber,
+        returns_01_id: returns01Id,
       },
       include: {
         seller_tin_number: true,
@@ -191,19 +201,12 @@ export default async function CreateDailySaleAfterAccept(
           throw new Error("Seller TIN number not found.");
         }
 
-        const ispaid = input.invoice_date < new Date("2026-11-01");
-
-        // Check if daily purchase entry already exists
-        const existingDailyPurchase = await prisma.daily_purchase.findFirst({
-          where: {
-            dvat04Id: purchaserDvat.id,
-            seller_tin_numberId: sellerTin.id,
-            invoice_number: input.invoice_number,
-            commodity_masterId: input.commodityid,
-            deletedAt: null,
-            deletedById: null,
-          },
-        });
+        const returns01Id = await getOrCreateReturns01(
+          input.invoice_date,
+          purchaserDvat.id,
+          currentUserId,
+          prisma,
+        );
 
         // Always create new daily purchase entry (don't merge with existing)
         const dailyPurchase = await prisma.daily_purchase.create({
@@ -219,11 +222,12 @@ export default async function CreateDailySaleAfterAccept(
             amount_unit: input.amount_unit,
             vatamount: input.vatamount,
             urn_number: urnNumber,
+            returns_01_id: returns01Id,
             is_dvat_30a: !(
               sellerDvat.tinNumber.startsWith("25") ||
               sellerDvat.tinNumber.startsWith("26")
             ),
-            createdById: userId,
+            createdById: currentUserId,
             is_local:
               sellerDvat.tinNumber.startsWith("25") ||
               sellerDvat.tinNumber.startsWith("26"),

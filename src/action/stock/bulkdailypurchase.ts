@@ -1,6 +1,6 @@
 "use server";
 import { getCurrentUserId, getCurrentDvatId } from "@/lib/auth";
-import { errorToString } from "@/utils/methods";
+import { errorToString, getOrCreateReturns01 } from "@/utils/methods";
 import { ApiResponseType, createResponse } from "@/models/response";
 import prisma from "../../../prisma/database";
 import { customAlphabet } from "nanoid";
@@ -105,7 +105,9 @@ const BulkDailyPurchase = async (
                 quantity: entry.quantity,
                 invoice_date: entry.invoice_date,
                 commodity_masterId: entry.commodityid,
-                ...(entry.batch_name !== null && { batch_name: entry.batch_name }),
+                ...(entry.batch_name !== null && {
+                  batch_name: entry.batch_name,
+                }),
               },
             });
 
@@ -143,6 +145,14 @@ const BulkDailyPurchase = async (
               continue;
             }
 
+            // Get or create returns_01 for this invoice date
+            const returns01Id = await getOrCreateReturns01(
+              entry.invoice_date,
+              currentDvatId,
+              currentUserId,
+              tx,
+            );
+
             // Create daily purchase record
             const purchaseRecord = await tx.daily_purchase.create({
               data: {
@@ -157,6 +167,7 @@ const BulkDailyPurchase = async (
                 amount_unit: entry.amount_unit,
                 vatamount: entry.vatamount,
                 is_dvat_30a: false,
+                returns_01_id: returns01Id,
                 createdById: currentUserId,
                 is_local:
                   seller_tin_number.tin_number.startsWith("25") ||

@@ -136,6 +136,7 @@ const AddPaymentSubmit = async (
             invoice_number: `ITC-${updateresponse.id}-${updateresponse.month}`,
             status: "ACTIVE",
             amount: taxCreditAmount.toFixed(2),
+            returns_01_id: updateresponse.id,
           },
         });
 
@@ -176,6 +177,7 @@ const AddPaymentSubmit = async (
               invoice_number: `PENALTY-${updateresponse.id}-${updateresponse.month}`,
               status: "ACTIVE",
               amount: balance_forward.toFixed(2),
+              returns_01_id: updateresponse.id,
             },
           });
 
@@ -325,6 +327,7 @@ const AddPaymentSubmit = async (
                 old_wallet: currentWalletBalance.toFixed(2),
                 new_wallet: newWalletBalance.toFixed(2),
                 invoice_number: `RETURN-${updateresponse.id}-${updateresponse.month}`,
+                returns_01_id: updateresponse.id,
               },
             });
 

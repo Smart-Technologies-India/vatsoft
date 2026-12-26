@@ -6,7 +6,11 @@ interface ConvertDvat30APayload {
   sessionId?: string;
 }
 
-import { errorToString } from "@/utils/methods";
+import {
+  errorToString,
+  getOrCreateReturns01,
+  getQuarter,
+} from "@/utils/methods";
 import { ApiResponseType, createResponse } from "@/models/response";
 import {
   CategoryOfEntry,
@@ -150,78 +154,20 @@ const ConvertDvat30A = async (
       throw new Error("No purchase rows found for selected period.");
     }
 
-    let cursorDate = targetStartDate;
-    let returnInvoice: returns_01 | null = null;
+    // Use transaction to get or create returns_01
+    const returnInvoiceId = await getOrCreateReturns01(
+      targetStartDate,
+      payload.dvatid,
+      currentUserId,
+      prisma,
+    );
 
-    for (let monthAttempts = 0; monthAttempts < 24; monthAttempts += 1) {
-      const monthStartDate = startOfMonth(cursorDate);
-      const monthEndDate = addMonths(monthStartDate, 1);
-
-      const monthName = monthNames[monthStartDate.getMonth()];
-      const monthYear = monthStartDate.getFullYear().toString();
-
-      const monthReturns = await prisma.returns_01.findMany({
-        where: {
-          year: monthYear,
-          month: monthName,
-          dvat04Id: payload.dvatid,
-          OR: [{ return_type: "REVISED" }, { return_type: "ORIGINAL" }],
-          deletedAt: null,
-          deletedById: null,
-        },
-        orderBy: {
-          id: "asc",
-        },
-      });
-
-      const isUnpaid = (rrNumber?: string | null) =>
-        rrNumber == null || rrNumber.trim() === "";
-
-      const hasPaidReturnInMonth = monthReturns.some(
-        (entry) => !isUnpaid(entry.rr_number),
-      );
-
-      if (hasPaidReturnInMonth) {
-        cursorDate = monthEndDate;
-        continue;
-      }
-
-      const unpaidReturn =
-        monthReturns.find(
-          (entry) =>
-            entry.return_type === "REVISED" && isUnpaid(entry.rr_number),
-        ) ||
-        monthReturns.find(
-          (entry) =>
-            entry.return_type === "ORIGINAL" && isUnpaid(entry.rr_number),
-        );
-
-      if (unpaidReturn) {
-        returnInvoice = unpaidReturn;
-        break;
-      }
-
-      returnInvoice = await prisma.returns_01.create({
-        data: {
-          rr_number: "",
-          return_type: ReturnType.ORIGINAL,
-          year: monthYear,
-          month: monthName,
-          quarter: getQuarter(monthName) as Quarter,
-          dvat04Id: dvat04.id,
-          filing_datetime: new Date(),
-          file_status: Status.ACTIVE,
-          total_tax_amount: "0",
-          status: Status.ACTIVE,
-          compositionScheme: dvat04.compositionScheme,
-          createdById: currentUserId,
-        },
-      });
-      break;
-    }
+    let returnInvoice = await prisma.returns_01.findUnique({
+      where: { id: returnInvoiceId },
+    });
 
     if (!returnInvoice) {
-      throw new Error("No eligible unpaid return found.");
+      throw new Error("Failed to get or create return invoice.");
     }
 
     // For quarterly filing, delete NIL entries from all 3 months' returns
@@ -471,26 +417,3 @@ const ConvertDvat30A = async (
 };
 
 export default ConvertDvat30A;
-
-const getQuarter = (month: string): string => {
-  // Define the mapping of months to quarters
-  const quarterMap: {
-    [key: string]: "QUARTER1" | "QUARTER2" | "QUARTER3" | "QUARTER4";
-  } = {
-    April: "QUARTER1",
-    May: "QUARTER1",
-    June: "QUARTER1",
-    July: "QUARTER2",
-    August: "QUARTER2",
-    September: "QUARTER2",
-    October: "QUARTER3",
-    November: "QUARTER3",
-    December: "QUARTER3",
-    January: "QUARTER4",
-    February: "QUARTER4",
-    March: "QUARTER4",
-  };
-
-  // Return the corresponding quarter for the given month
-  return quarterMap[month] || "QUARTER1";
-};

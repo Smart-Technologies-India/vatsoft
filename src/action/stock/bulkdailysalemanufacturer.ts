@@ -1,6 +1,6 @@
 "use server";
 import { getCurrentUserId, getCurrentDvatId } from "@/lib/auth";
-import { errorToString } from "@/utils/methods";
+import { errorToString, getOrCreateReturns01 } from "@/utils/methods";
 import { ApiResponseType, createResponse } from "@/models/response";
 import prisma from "../../../prisma/database";
 import { customAlphabet } from "nanoid";
@@ -295,6 +295,14 @@ const BulkDailySaleManufacturer = async (
               seller_dvat.commodity ?? "",
             );
 
+            // Get or create returns_01 for this invoice date
+            const returns01Id = await getOrCreateReturns01(
+              entry.invoice_date,
+              currentDvatId,
+              currentUserId,
+              tx,
+            );
+
             // Create daily sale
             const daily_sale_response = await tx.daily_sale.create({
               data: {
@@ -329,6 +337,7 @@ const BulkDailySaleManufacturer = async (
                       purchaser_response.tin_number.startsWith("26")
                     ),
                 is_paid: ispaid,
+                returns_01_id: returns01Id,
               },
               include: {
                 seller_tin_number: true,
@@ -408,6 +417,12 @@ const BulkDailySaleManufacturer = async (
                 const purchase_is_local =
                   seller_dvat.tinNumber.startsWith("25") ||
                   seller_dvat.tinNumber.startsWith("26");
+                const returns01Id = await getOrCreateReturns01(
+                  entry.invoice_date,
+                  userstock.id,
+                  currentUserId,
+                  tx,
+                );
 
                 await tx.daily_purchase.create({
                   data: {
@@ -428,7 +443,9 @@ const BulkDailySaleManufacturer = async (
                     createdById: currentUserId,
                     is_local: purchase_is_local,
                     urn_number: ref_no,
-                    payment_status: purchase_is_local && !ispaid ? "DUE" : "PAID",
+                    payment_status:
+                      purchase_is_local && !ispaid ? "DUE" : "PAID",
+                    returns_01_id: returns01Id,
                   },
                 });
               }

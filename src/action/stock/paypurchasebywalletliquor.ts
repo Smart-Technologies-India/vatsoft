@@ -2,6 +2,7 @@
 
 import prisma from "@/../prisma/database";
 import { getCurrentDvatId, getCurrentUserId } from "@/lib/auth";
+import { getOrCreateReturns01 } from "@/utils/methods";
 
 export interface PayPurchaseByWalletLiquorResponse {
   status: boolean;
@@ -255,7 +256,6 @@ export const PayPurchaseByWalletLiquor = async (input: {
       },
     };
   } catch (error) {
-    console.error("Error in PayPurchaseByWalletLiquor:", error);
     return {
       status: false,
       message:

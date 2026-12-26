@@ -1,6 +1,6 @@
 "use server";
 import { getCurrentUserId, getCurrentDvatId } from "@/lib/auth";
-import { errorToString } from "@/utils/methods";
+import { errorToString, getOrCreateReturns01 } from "@/utils/methods";
 import { ApiResponseType, createResponse } from "@/models/response";
 import prisma from "../../../prisma/database";
 import { customAlphabet } from "nanoid";
@@ -294,6 +294,13 @@ const BulkDailySale = async (
               seller_dvat.commodity ?? "",
             );
 
+            const returns01Id = await getOrCreateReturns01(
+              entry.invoice_date,
+              currentDvatId,
+              currentUserId,
+              tx,
+            );
+
             // Create daily sale record
             const daily_sale_response = await tx.daily_sale.create({
               data: {
@@ -330,6 +337,7 @@ const BulkDailySale = async (
                       ),
                 is_paid: ispaid,
                 batch_name: entry.batch_name ?? undefined,
+                returns_01_id: returns01Id,
               },
               include: {
                 seller_tin_number: true,
@@ -412,6 +420,13 @@ const BulkDailySale = async (
                   seller_dvat.tinNumber.startsWith("25") ||
                   seller_dvat.tinNumber.startsWith("26");
 
+                const returns01Id = await getOrCreateReturns01(
+                  entry.invoice_date,
+                  userstock.id,
+                  currentUserId,
+                  tx,
+                );
+
                 await tx.daily_purchase.create({
                   data: {
                     dvat04Id: userstock.id,
@@ -436,6 +451,7 @@ const BulkDailySale = async (
                       : entry.invoice_date < new Date("2026-11-01")
                         ? "PAID"
                         : "DUE",
+                    returns_01_id: returns01Id,
                   },
                 });
               }

@@ -22,7 +22,7 @@ interface CreateDailySalePayload {
   is_export: boolean;
 }
 
-import { errorToString } from "@/utils/methods";
+import { errorToString, getOrCreateReturns01 } from "@/utils/methods";
 import { ApiResponseType, createResponse } from "@/models/response";
 import { stock } from "@prisma/client";
 import prisma from "../../../prisma/database";
@@ -150,6 +150,13 @@ const CreateDailySale = async (
       const is_accept = ["RESTAURANT", "LIQUOR", "FUEL"].includes(
         seller_dvat.commodity ?? "",
       );
+      // Get or create returns_01 for this invoice date
+      const returns01Id = await getOrCreateReturns01(
+        payload.invoice_date,
+        currentDvatId,
+        currentUserId,
+        prisma,
+      );
 
       const daily_sale_response = await prisma.daily_sale.create({
         data: {
@@ -186,6 +193,7 @@ const CreateDailySale = async (
                   purchaser_response.tin_number.startsWith("26")
                 ),
           is_paid: ispaid,
+          returns_01_id: returns01Id,
         },
         include: {
           seller_tin_number: true,
@@ -262,6 +270,13 @@ const CreateDailySale = async (
             seller_dvat.tinNumber.startsWith("25") ||
             seller_dvat.tinNumber.startsWith("26");
 
+          const returns01Id = await getOrCreateReturns01(
+            payload.invoice_date,
+            userstock.id,
+            currentUserId,
+            prisma,
+          );
+
           const create_response = await prisma.daily_purchase.create({
             data: {
               dvat04Id: userstock.id,
@@ -282,6 +297,7 @@ const CreateDailySale = async (
               is_local: purchase_is_local,
               urn_number: ref_no,
               payment_status: purchase_is_local && !ispaid ? "DUE" : "PAID",
+              returns_01_id: returns01Id,
             },
           });
 

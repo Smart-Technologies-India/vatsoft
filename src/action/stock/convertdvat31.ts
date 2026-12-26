@@ -138,14 +138,6 @@ const ConvertDvat31 = async (
         year: targetDate.getFullYear().toString(),
         month: monthNames[targetDate.getMonth()],
         dvat04Id: payload.dvatid,
-        OR: [
-          {
-            return_type: "REVISED",
-          },
-          {
-            return_type: "ORIGINAL",
-          },
-        ],
         deletedAt: null,
         deletedById: null,
         status: Status.ACTIVE,

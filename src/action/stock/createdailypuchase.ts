@@ -21,7 +21,7 @@ interface CreateDailyPurchasePayload {
   payment_status?: PURCHASE_STATUS;
 }
 
-import { errorToString } from "@/utils/methods";
+import { errorToString, getOrCreateReturns01 } from "@/utils/methods";
 import { ApiResponseType, createResponse } from "@/models/response";
 import { PURCHASE_STATUS, stock } from "@prisma/client";
 import prisma from "../../../prisma/database";
@@ -60,14 +60,6 @@ const CreateDailyPurchase = async (
         },
       });
 
-      // if (isdata) {
-      //   if (isdata.invoice_date.getMonth() != payload.invoice_date.getMonth()) {
-      //     throw new Error(
-      //       "Kindly convert pending invoice from daily sale to DVAT 30"
-      //     );
-      //   }
-      // }
-
       const seller_tin_number = await prisma.tin_number_master.findFirst({
         where: {
           id: payload.seller_tin_id,
@@ -81,6 +73,14 @@ const CreateDailyPurchase = async (
       const purchase_is_local =
         seller_tin_number.tin_number.startsWith("25") ||
         seller_tin_number.tin_number.startsWith("26");
+
+      // Get or create returns_01 for this invoice date
+      const returns01Id = await getOrCreateReturns01(
+        payload.invoice_date,
+        currentDvatId,
+        currentUserId,
+        prisma,
+      );
 
       const commodity_master = await prisma.daily_purchase.create({
         data: {
@@ -108,6 +108,7 @@ const CreateDailyPurchase = async (
           payment_status: !purchase_is_local
             ? "PAID"
             : (payload.payment_status ?? PURCHASE_STATUS.DUE),
+          returns_01_id: returns01Id,
         },
         include: {
           seller_tin_number: true,
